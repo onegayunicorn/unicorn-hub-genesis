@@ -1,11 +1,13 @@
 /* Sovereign VR Sandbox — service worker (cache-first app shell) */
-const CACHE = 'sovereign-vr-v1';
+const CACHE = 'sovereign-vr-v2';
 const ASSETS = [
   './',
   'index.html',
   'styles.css',
   'main.js',
   'vr-engine.js',
+  'vr-screen.js',
+  'deploy.js',
   'manifest.webmanifest',
   'icon.svg',
   'locales/en.json',
