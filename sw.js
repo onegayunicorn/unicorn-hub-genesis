@@ -1,14 +1,14 @@
 /* Sovereign VR Sandbox — offline app shell. */
-const CACHE = 'sovereign-vr-v5';
+const CACHE = 'sovereign-vr-v8';
 const ASSETS = [
-  './', 'index.html', 'styles.css', 'main.js', 'i18n.js',
+  './', 'index.html', 'styles.css', 'main.js', 'i18n.js', 'steering-controller.js',
   'vr-engine.js', 'vr-screen.js', 'deploy.js', 'webxr-viewer.js',
   'home-content.js', 'watch.js', 'manifest.webmanifest', 'icon.svg',
   'locales/en.json', 'overlay-controller.js', 'overlay-renderer.js',
   'controller-map.js', 'verification/browser-checks.js',
   'modules/media-formats.js', 'modules/projection.js', 'modules/headset-profile.js',
   'modules/comfort.js', 'modules/scene-registry.js', 'modules/library.js',
-  'modules/player.js', 'modules/settings.js', 'modules/local-workspace.js',
+  'modules/player.js', 'modules/sandbox-motion.js', 'modules/settings.js', 'modules/local-workspace.js',
   'verification/README.md', 'android/README.md',
 ];
 
