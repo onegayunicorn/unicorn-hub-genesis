@@ -36,9 +36,10 @@ export class SteeringController {
    * @param {(key:string, values?:Object)=>string} [deps.t] Localization helper.
    * @param {(status:Object)=>void} [deps.onStatus] Optional state callback.
    */
-  constructor({ t, onStatus } = {}) {
+  constructor({ t, onStatus, onSample } = {}) {
     this._t = typeof t === 'function' ? t : (key) => key;
     this._onStatus = typeof onStatus === 'function' ? onStatus : null;
+    this._onSample = typeof onSample === 'function' ? onSample : null;
     this._callback = null;
     this._options = {};
     this._active = false;
@@ -207,6 +208,12 @@ export class SteeringController {
     this.stop();
     this._callback = null;
     this._onStatus = null;
+    this._onSample = null;
+  }
+
+  /** Register a callback that receives the first real sensor sample. */
+  onSample(callback) {
+    this._onSample = typeof callback === 'function' ? callback : null;
   }
 
   async _start(operation) {
@@ -262,42 +269,48 @@ export class SteeringController {
   }
 
   async _requestPermissions(orientationCtor, motionCtor) {
+    // Sequential, not parallel: on iOS a second requestPermission() call while
+    // one is pending can hang or silently fail. Orientation first; motion only
+    // when orientation is unavailable or denied.
     let orientation = true;
     let motion = true;
     let requested = false;
-    const jobs = [];
-    const request = (Ctor, assign) => {
-      if (typeof Ctor?.requestPermission !== 'function') return;
+    if (typeof orientationCtor?.requestPermission === 'function') {
       requested = true;
-      let result;
-      try { result = Ctor.requestPermission(); }
-      catch { assign(false); return; }
-      jobs.push(Promise.resolve(result).then((value) => assign(value === 'granted'), () => assign(false)));
-    };
-    request(orientationCtor, (granted) => { orientation = granted; });
-    request(motionCtor, (granted) => { motion = granted; });
-    await Promise.all(jobs);
+      try { orientation = (await orientationCtor.requestPermission()) === 'granted'; }
+      catch { orientation = false; }
+    }
+    if (!orientation && typeof motionCtor?.requestPermission === 'function') {
+      requested = true;
+      try { motion = (await motionCtor.requestPermission()) === 'granted'; }
+      catch { motion = false; }
+    }
     return { orientation, motion, requested };
   }
 
   _activateSensorPlan(resuming) {
     if (!this._active || this._pauseReasons.size) return;
-    if (this._sensorPlan === 'orientation' && this._canOrientation) {
-      this._attachOrientation();
+    // Attach every permitted sensor at once. Whichever delivers a usable
+    // sample first wins; the other is detached in its handler. This avoids
+    // the old race where a slow orientation stream was abandoned for motion.
+    if (this._canOrientation) this._attachOrientation();
+    if (this._canMotion) this._attachMotion();
+    if (this._canOrientation) {
+      this._sensorPlan = 'orientation';
       this._mode = 'orientation';
-      if (!this._hasOrientationSample || resuming) {
-        this._fallbackTimer = window.setTimeout(() => this._tryMotionFallback(), this._options.fallbackDelayMs);
-      }
-      return;
-    }
-    if (this._sensorPlan === 'motion' && this._canMotion) {
-      this._attachMotion();
+    } else if (this._canMotion) {
+      this._sensorPlan = 'motion';
       this._mode = 'motion';
-      if (!this._hasMotionSample || resuming) this._armSampleTimeout();
+    } else {
+      this._sensorPlan = 'keyboard';
+      this._mode = 'keyboard';
       return;
     }
-    this._sensorPlan = 'keyboard';
-    this._mode = 'keyboard';
+    if (!this._hasOrientationSample && !this._hasMotionSample) {
+      this._armSampleTimeout();
+    } else if (resuming) {
+      this._armSampleTimeout();
+    }
   }
 
   _tryMotionFallback() {
@@ -322,12 +335,13 @@ export class SteeringController {
     this._clearSampleTimer();
     this._sampleTimer = window.setTimeout(() => {
       this._sampleTimer = 0;
-      if (!this._active || this._pauseReasons.size || this._hasMotionSample || this._mode !== 'motion') return;
-      this._detachMotion();
-      this._sensorPlan = 'keyboard';
-      this._mode = 'keyboard';
-      this._setStatus('unsupported', 'sandbox.motion.unsupported', 'No motion samples arrived; keyboard arrows are active.');
-      this._emit(0, true);
+      if (!this._active || this._pauseReasons.size) return;
+      if (this._hasOrientationSample || this._hasMotionSample) return;
+      // No sample from either sensor yet. Keep listening instead of dropping
+      // to keyboard: desktop browsers fire orientation events with null
+      // angles, and some devices deliver the first sample slowly. The status
+      // line tells the user exactly what is happening.
+      this._setStatus('waiting', 'sandbox.motion.stillWaiting', 'Still waiting for sensor data — tilt the device or use arrow keys.');
     }, this._options.sampleTimeoutMs);
   }
 
@@ -432,7 +446,17 @@ export class SteeringController {
       ? raw / this._options.maxGammaDeg
       : (raw - this._options.betaNeutralDeg) / this._options.maxBetaDeg;
     this._emit(this._shape(normalized * this._options.sensitivity), false);
-    if (firstSample) this._setStatus('active', 'sandbox.motion.activeGyro', 'Device orientation is active.');
+    if (firstSample) {
+      this._setStatus('active', 'sandbox.motion.activeGyro', 'Device orientation is active. Tilt to steer.');
+    }
+    this._onSample?.({
+      source: 'orientation',
+      alpha: event.alpha,
+      beta: event.beta,
+      gamma: event.gamma,
+      value: this._lastValue,
+      timestamp: Date.now(),
+    });
   }
 
   _handleMotion(event) {
@@ -454,7 +478,17 @@ export class SteeringController {
     this._clearSampleTimer();
     this._mode = 'motion';
     this._emit(this._shape(normalized * this._options.sensitivity), false);
-    if (firstSample) this._setStatus('active', 'sandbox.motion.activeMotion', 'Motion sensor fallback is active.');
+    if (firstSample) {
+      this._setStatus('active', 'sandbox.motion.activeMotion', 'Motion sensor fallback is active. Tilt to steer.');
+    }
+    this._onSample?.({
+      source: 'motion',
+      ax: acceleration?.x ?? null,
+      ay: acceleration?.y ?? null,
+      az: acceleration?.z ?? null,
+      value: this._lastValue,
+      timestamp: Date.now(),
+    });
   }
 
   _handleKeyDown(event) {
@@ -538,13 +572,17 @@ export class SandboxMotionController {
    * @param {(status:Object)=>void} [deps.onStatus]
    * @param {(value:number)=>void} [deps.onSteer]
    */
-  constructor({ t, onStatus, onSteer } = {}) {
+  constructor({ t, onStatus, onSteer, onSample } = {}) {
     this._screenActive = false;
     this._enabled = false;
     this._pending = null;
     this._operation = 0;
     this._onStatus = typeof onStatus === 'function' ? onStatus : null;
-    this._steering = new SteeringController({ t, onStatus: (status) => this._onStatus?.(status) });
+    this._steering = new SteeringController({
+      t,
+      onStatus: (status) => this._onStatus?.(status),
+      onSample: (sample) => onSample?.(sample),
+    });
     this._steering.onSteer((value) => onSteer?.(value));
   }
 
@@ -618,7 +656,7 @@ export class SandboxMotionController {
 }
 
 /** Bind the localized Sandbox motion control and return its controller. */
-export async function initSandboxMotion({ t, toast, onSteer, store } = {}) {
+export async function initSandboxMotion({ t, toast, onSteer, onSample, store } = {}) {
   const translate = typeof t === 'function' ? t : (key) => key;
   const minSensitivity = 0.25;
   const maxSensitivity = 2.5;
@@ -656,7 +694,7 @@ export async function initSandboxMotion({ t, toast, onSteer, store } = {}) {
     if (statusElement) statusElement.textContent = text || translate('app.motionIdle');
   };
 
-  controller = new SandboxMotionController({ t: translate, onSteer, onStatus: renderStatus });
+  controller = new SandboxMotionController({ t: translate, onSteer, onSample, onStatus: renderStatus });
   const syncSensitivity = (value) => {
     sensitivity = controller.setSensitivity(normalizeSensitivity(value));
     if (sensitivityInput) {
