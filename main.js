@@ -8,6 +8,7 @@ import { initI18n, t } from './i18n.js';
 import { initOverlay } from './overlay-controller.js';
 import { initLocalWorkspace } from './modules/local-workspace.js';
 import { initSceneRegistry } from './modules/scene-registry.js';
+import { initSandboxMotion } from './modules/sandbox-motion.js';
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 
@@ -68,6 +69,7 @@ function showScreen(name) {
   });
   window.scrollTo({ top: 0, behavior: 'smooth' });
   if (name === 'sandbox') startSandbox(); else stopSandbox();
+  motionController?.onScreenChange(name);
   if (name !== 'watch') watch?.closePlayer();
   window.__vrScreen?.setActive(name === 'vrscreen');
   overlay?.setActive(name === 'overlay');
@@ -86,7 +88,8 @@ let lastTs = 0;
 let fpsFrames = 0;
 let fpsTime = 0;
 let lastRaw = null;
-const deviceMotion = { active: false, x: 0, y: 0, z: 0 };
+const deviceMotion = { active: false, x: 0, y: 0 };
+let motionController = null;
 
 const ENV_DEFS = [
   { key: 'gravity', labelKey: 'app.gravity', fmt: (v) => v.toFixed(2) + ' m/s²', bar: (v) => (v - 2) / 7.81 },
@@ -301,25 +304,6 @@ function renderCaps() {
   }
 }
 
-async function enableMotion() {
-  try {
-    if (typeof DeviceMotionEvent === 'undefined') { toast(t('app.motionUnavailable')); return; }
-    if (typeof DeviceMotionEvent.requestPermission === 'function') {
-      const permission = await DeviceMotionEvent.requestPermission();
-      if (permission !== 'granted') { toast(t('app.motionDenied')); return; }
-    }
-    window.addEventListener('devicemotion', (event) => {
-      const acceleration = event.accelerationIncludingGravity;
-      if (!acceleration) return;
-      deviceMotion.active = true;
-      deviceMotion.x = clamp01(Math.abs(acceleration.x || 0) / 9.8);
-      deviceMotion.y = clamp01(Math.abs(acceleration.y || 0) / 9.8);
-      deviceMotion.z = clamp01(Math.abs(acceleration.z || 0) / 9.8);
-    }, { passive: true });
-    toast(t('app.motionLive'));
-  } catch { toast(t('app.motionUnavailable')); }
-}
-
 async function connectBLE() {
   const status = $('#bleStatus');
   try {
@@ -450,7 +434,6 @@ function bindControls() {
     }
     event.currentTarget.setAttribute('aria-pressed', String(sandbox.paused));
   });
-  $('#motionBtn')?.addEventListener('click', enableMotion);
   $('#bleBtn')?.addEventListener('click', connectBLE);
   $('#homeEnterVrBtn')?.addEventListener('click', tryWebXR);
   $('#printBtn')?.addEventListener('click', () => window.print());
@@ -464,6 +447,19 @@ async function boot() {
   renderCaps();
   renderCardboard();
   bindControls();
+  motionController = initSandboxMotion({
+    t,
+    toast,
+    onSteer: (value) => {
+      const arrow = $('#steeringArrow');
+      const readout = $('#steeringValue');
+      if (arrow) arrow.style.transform = `rotate(${value * 45}deg)`;
+      if (readout) readout.textContent = value.toFixed(2);
+      deviceMotion.active = motionController?.active ?? false;
+      deviceMotion.x = value;
+      deviceMotion.y = 0;
+    },
+  });
   bindStereoInput();
   renderHome({ showScreen, tryWebXR, launchStereo, t });
   watch = initWatch({ store, toast, t });
