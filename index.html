@@ -69,7 +69,7 @@
       <!-- SANDBOX -->
       <section class="screen" id="screen-sandbox" data-screen="sandbox" hidden="">
         <h2 class="section-title" data-i18n="app.sandboxTitle">Virtual Sandbox</h2>
-        <p class="section-sub" data-i18n="app.sandboxSub">Device tilt steering is optional; biometrics and EEG signals are simulated. No external sensor feed or 3D engine is connected.</p>
+        <p class="section-sub" data-i18n="app.sandboxSub">Real device sensors drive this page: tilt steering, gamepad, battery, location, and Bluetooth. Nothing is simulated; unsupported sensors show an honest empty state.</p>
 
         <div class="card">
           <h3 data-i18n="app.sceneTitle">Built-in scenes</h3>
@@ -118,20 +118,19 @@
         <div class="env-grid" id="envGrid"></div>
 
         <div class="card">
-          <h3 data-i18n="app.sensorsTitle">Simulated biometrics — MotoG35-style pipeline</h3>
+          <h3 data-i18n="app.sensorsTitle">Real device sensors</h3>
           <div class="sensor-grid" id="sensorGrid"></div>
         </div>
 
         <div class="card">
-          <h3 data-i18n="app.oscTitle">Virtual oscillators</h3>
-          <p class="card-note" data-i18n="app.oscSub">Simulated EEG bands rendered as live waveforms. Drag the sliders and watch the environment respond.</p>
+          <h3 data-i18n="app.oscTitle">Live sensor waveforms</h3>
+          <p class="card-note" data-i18n="app.oscSub">Real tilt, gamepad, and keyboard inputs rendered as live waveforms.</p>
           <canvas id="oscCanvas" width="900" height="180" data-i18n-aria-label="app.oscCanvasLabel" aria-label="Simulated EEG oscillator waveforms"></canvas>
-          <div class="slider-grid" id="sliderGrid"></div>
         </div>
 
         <div class="card">
           <h3 data-i18n="app.bleTitle">BLE device connection &amp; motion</h3>
-          <p class="card-note" data-i18n="app.bleNote">Connects to a nearby BLE device only. Sensor characteristics and controller input are not implemented.</p>
+          <p class="card-note" data-i18n="app.bleNote">Connects to a nearby BLE device, discovers its services, and streams live characteristic values into the sensor panel.</p>
           <button type="button" class="btn btn-ghost" id="bleBtn" aria-pressed="false"><span id="bleBtnLabel" data-i18n="app.bleConnect">Connect Bluetooth device</span></button>
           <p class="mini-status" id="bleStatus"></p>
           <h4 data-i18n="app.capTitle">Device capabilities</h4>
