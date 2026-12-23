@@ -3,8 +3,13 @@ import { formatDuration, layoutMode, normalizeLayout } from './media-formats.js'
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, Number(value) || 0));
 
-export function initPlayer({ t, toast, showScreen, profileStore, comfort, updateEntry }) {
+export function initPlayer({ t: fallbackT, toast, showScreen, profileStore, comfort, updateEntry }) {
   const $ = (selector) => document.querySelector(selector);
+  const translate = (key, values) => {
+    try { if (window.miniappI18n?.t) return window.miniappI18n.t(key, values) || key; }
+    catch { /* use local catalog */ }
+    return fallbackT(key, values);
+  };
   const video = $('#workspaceVideo');
   const image = $('#workspaceImage');
   const canvas = $('#projectionCanvas');
@@ -26,7 +31,7 @@ export function initPlayer({ t, toast, showScreen, profileStore, comfort, update
   let lastGamepadPoll = 0;
   let profile = profileStore.settings;
 
-  const setStatus = (key) => { const node = $('#playerStatus'); if (node) node.textContent = key ? t(key) : ''; };
+  const setStatus = (key) => { const node = $('#playerStatus'); if (node) node.textContent = key ? translate(key) : ''; };
   const duration = () => video && Number.isFinite(video.duration) ? video.duration : 0;
   const activeSource = () => activeEntry?.kind === 'image' ? image : video;
 
@@ -35,7 +40,7 @@ export function initPlayer({ t, toast, showScreen, profileStore, comfort, update
     if (!badge) return;
     const item = layoutMode(layout);
     const key = confidence === 'manual' ? 'app.layoutManual' : 'app.layoutGuess';
-    badge.textContent = `${t(item.key)} · ${t(key)}`;
+    badge.textContent = `${translate(item.key)} · ${translate(key)}`;
   }
 
   function configureRenderer() {
@@ -64,7 +69,7 @@ export function initPlayer({ t, toast, showScreen, profileStore, comfort, update
     const playing = activeEntry?.kind === 'image' ? false : !!video && !video.paused && !video.ended;
     if (label) {
       label.removeAttribute('data-i18n');
-      label.textContent = t(playing ? 'app.playerPause' : 'app.playerPlay');
+      label.textContent = translate(playing ? 'app.playerPause' : 'app.playerPlay');
     }
     button.setAttribute('aria-pressed', String(playing));
     button.disabled = !activeEntry || activeEntry.kind !== 'video' || !video;
@@ -95,15 +100,15 @@ export function initPlayer({ t, toast, showScreen, profileStore, comfort, update
       tracks.forEach((track, index) => {
         const option = document.createElement('option');
         option.value = String(index);
-        option.textContent = track.label || track.language || `${t('app.audioTrack')} ${index + 1}`;
+        option.textContent = track.label || track.language || `${translate('app.audioTrack')} ${index + 1}`;
         option.selected = track.enabled;
         select.appendChild(option);
       });
       select.hidden = false;
-      if (note) note.textContent = t('app.audioTracksAvailable');
+      if (note) note.textContent = translate('app.audioTracksAvailable');
     } else {
       select.hidden = true;
-      if (note) note.textContent = t('app.audioTracksUnavailable');
+      if (note) note.textContent = translate('app.audioTracksUnavailable');
     }
   }
 
@@ -113,15 +118,21 @@ export function initPlayer({ t, toast, showScreen, profileStore, comfort, update
     const swap = $('#swapEyesBtn');
     if (swap) {
       swap.setAttribute('aria-pressed', String(profile.swapEyes));
-      swap.textContent = t(profile.swapEyes ? 'app.swapEyesOn' : 'app.swapEyesOff');
+      swap.textContent = translate(profile.swapEyes ? 'app.swapEyesOn' : 'app.swapEyesOff');
     }
     const orientation = $('#orientationBtn');
     if (orientation) {
+      const label = orientation.querySelector('span');
       orientation.setAttribute('aria-pressed', String(orientationActive));
-      orientation.textContent = t(orientationActive ? 'app.orientationOn' : 'app.orientationOff');
+      if (label) {
+        label.removeAttribute('data-i18n');
+        label.textContent = translate(orientationActive ? 'app.orientationOn' : 'app.orientationOff');
+      } else {
+        orientation.textContent = translate(orientationActive ? 'app.orientationOn' : 'app.orientationOff');
+      }
     }
     const splitNote = $('#splitViewNote');
-    if (splitNote) splitNote.textContent = t(profile.splitScreen ? 'app.splitViewOn' : 'app.splitViewOff');
+    if (splitNote) splitNote.textContent = translate(profile.splitScreen ? 'app.splitViewOn' : 'app.splitViewOff');
     comfort.apply(profile);
   }
 
@@ -131,7 +142,7 @@ export function initPlayer({ t, toast, showScreen, profileStore, comfort, update
       updateProfileControls();
       return true;
     } catch {
-      toast(t('app.settingsSaveError'));
+      toast(translate('app.settingsSaveError'));
       return false;
     }
   }
@@ -162,8 +173,8 @@ export function initPlayer({ t, toast, showScreen, profileStore, comfort, update
     if (subtitleUrl) { URL.revokeObjectURL(subtitleUrl); subtitleUrl = ''; }
     const title = $('#activeMediaTitle');
     const meta = $('#activeMediaMeta');
-    if (title) title.textContent = activeEntry.name || t('app.unnamedMedia');
-    if (meta) meta.textContent = activeEntry.source === 'url' ? t('app.mediaNetworkNote') : t('app.mediaLocalNote');
+    if (title) title.textContent = activeEntry.name || translate('app.unnamedMedia');
+    if (meta) meta.textContent = activeEntry.source === 'url' ? translate('app.mediaNetworkNote') : translate('app.mediaLocalNote');
     const detectedLayout = normalizeLayout(activeEntry.layout || 'flat');
     const layout = profile.staticCinema && detectedLayout === 'flat' ? 'cinema' : detectedLayout;
     const select = $('#mediaLayout');
@@ -292,7 +303,7 @@ export function initPlayer({ t, toast, showScreen, profileStore, comfort, update
   function recenter() {
     orientationBase = latestOrientation ? { ...latestOrientation } : null;
     renderer?.setPose(0, 0);
-    toast(t('app.recentered'));
+    toast(translate('app.recentered'));
   }
 
   function handleOrientation(event) {
@@ -326,8 +337,8 @@ export function initPlayer({ t, toast, showScreen, profileStore, comfort, update
       orientationBase = null;
       window.addEventListener('deviceorientation', handleOrientation, { passive: true });
       updateProfileControls();
-      toast(t('app.orientationStarted'));
-    } catch { toast(t('app.orientationDenied')); }
+      toast(translate('app.orientationStarted'));
+    } catch { toast(translate('app.orientationDenied')); }
   }
 
   async function toggleSplit() {
@@ -350,14 +361,14 @@ export function initPlayer({ t, toast, showScreen, profileStore, comfort, update
   }
 
   async function loadSubtitle(file) {
-    if (!file || file.size > 1024 * 1024 || !activeEntry || activeEntry.kind !== 'video') { toast(t('app.subtitleInvalid')); return; }
+    if (!file || file.size > 1024 * 1024 || !activeEntry || activeEntry.kind !== 'video') { toast(translate('app.subtitleInvalid')); return; }
     try {
       let text = await file.text();
       if (/\.srt$/i.test(file.name)) {
         text = text.replace(/^\s*\d+\s*$/gm, '').replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2');
         text = `WEBVTT\n\n${text}`;
       }
-      if (!/^WEBVTT/m.test(text)) { toast(t('app.subtitleInvalid')); return; }
+      if (!/^WEBVTT/m.test(text)) { toast(translate('app.subtitleInvalid')); return; }
       if (subtitleUrl) URL.revokeObjectURL(subtitleUrl);
       subtitleUrl = URL.createObjectURL(new Blob([text], { type: 'text/vtt' }));
       video.querySelectorAll('track').forEach((track) => track.remove());
@@ -369,8 +380,8 @@ export function initPlayer({ t, toast, showScreen, profileStore, comfort, update
       track.default = true;
       video.appendChild(track);
       track.addEventListener('load', () => { if (video.textTracks[0]) video.textTracks[0].mode = 'hidden'; });
-      toast(t('app.subtitleLoaded'));
-    } catch { toast(t('app.subtitleInvalid')); }
+      toast(translate('app.subtitleLoaded'));
+    } catch { toast(translate('app.subtitleInvalid')); }
   }
 
   function seekBy(seconds) {
@@ -423,8 +434,8 @@ export function initPlayer({ t, toast, showScreen, profileStore, comfort, update
   $('#recenterBtn')?.addEventListener('click', recenter);
   $('#orientationBtn')?.addEventListener('click', toggleOrientation);
   $('#playerFullscreenBtn')?.addEventListener('click', () => {
-    if (!stage?.requestFullscreen) { toast(t('app.fullscreenUnavailable')); return; }
-    stage.requestFullscreen().catch(() => toast(t('app.fullscreenUnavailable')));
+    if (!stage?.requestFullscreen) { toast(translate('app.fullscreenUnavailable')); return; }
+    stage.requestFullscreen().catch(() => toast(translate('app.fullscreenUnavailable')));
   });
   $('#subtitleBtn')?.addEventListener('click', () => $('#subtitleFileInput')?.click());
   $('#subtitleFileInput')?.addEventListener('change', (event) => { void loadSubtitle(event.currentTarget.files?.[0]); event.currentTarget.value = ''; });
