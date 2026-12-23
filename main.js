@@ -1,5 +1,6 @@
 import { SensorNormalizer, SymbolicMapper, generateMockData, Sandbox, StereoRenderer, clamp01 } from './vr-engine.js';
 import { initDeploy } from './deploy.js';
+import { initVrScreen } from './vr-screen.js';
 
 const t = (key, values) => window.miniappI18n?.t(key, values) ?? key;
 const $ = (sel) => document.querySelector(sel);
@@ -45,7 +46,7 @@ function toast(msg) {
 }
 
 // ---------- navigation ----------
-const SCREENS = ['home', 'sandbox', 'cardboard', 'watch', 'deploy'];
+const SCREENS = ['home', 'sandbox', 'cardboard', 'watch', 'deploy', 'vrscreen'];
 function showScreen(name) {
   for (const s of SCREENS) {
     const el = document.getElementById('screen-' + s);
@@ -54,6 +55,7 @@ function showScreen(name) {
   $$('.nav-item').forEach((b) => b.classList.toggle('is-active', b.dataset.nav === name));
   window.scrollTo({ top: 0, behavior: 'smooth' });
   if (name === 'sandbox') startSandbox();
+  if (window.__vrScreen) window.__vrScreen.setActive(name === 'vrscreen');
 }
 $$('.nav-item').forEach((b) => b.addEventListener('click', () => showScreen(b.dataset.nav)));
 $$('[data-goto]').forEach((b) => b.addEventListener('click', () => showScreen(b.dataset.goto)));
@@ -68,6 +70,7 @@ const VR_TYPES = [
   { id: 'ar', icon: '🪟', title: 'WebAR', desc: 'Augmented reality in the browser with model-viewer & Scene Viewer on Android.', tag: 'AR', screen: 'deploy' },
   { id: 'desktop', icon: '🖥️', title: 'Desktop 3D', desc: 'Full Three.js scenes with orbit controls — the dev-friendly fallback everywhere.', tag: 'Desktop', screen: 'sandbox' },
   { id: 'games', icon: '🎮', title: 'Imported Games', desc: 'Drop in any .html game or URL and play it instantly, saved on this device.', tag: 'Play', screen: 'deploy' },
+  { id: 'cloud', icon: '☁️', title: 'Cloud Play VR', desc: 'Heavy scenes rendered on a remote GPU and streamed to any browser or headset over WebRTC.', tag: 'Stream', screen: 'vrscreen' },
 ];
 
 function renderVrTypes() {
@@ -607,6 +610,7 @@ async function boot() {
   bindControls();
   bindStereoInput();
   initDeploy({ store, toast, t, esc });
+  window.__vrScreen = initVrScreen({ toast, t, esc });
 
   customVideos = await loadJSON('customVideos', []);
   if (!Array.isArray(customVideos)) customVideos = [];
