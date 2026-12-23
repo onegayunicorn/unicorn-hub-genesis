@@ -5,6 +5,9 @@ import { enterWebXR } from './webxr-viewer.js';
 import { renderHome } from './home-content.js';
 import { initWatch } from './watch.js';
 import { initI18n, t } from './i18n.js';
+import { initOverlay } from './overlay-controller.js';
+import { initLocalWorkspace } from './modules/local-workspace.js';
+import { initSceneRegistry } from './modules/scene-registry.js';
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 
@@ -43,10 +46,13 @@ function toast(message) {
   toastTimer = setTimeout(() => { element.hidden = true; }, 3600);
 }
 
-const SCREENS = ['home', 'sandbox', 'cardboard', 'watch', 'deploy', 'vrscreen'];
+const SCREENS = ['home', 'library', 'player', 'sandbox', 'cardboard', 'watch', 'deploy', 'vrscreen', 'overlay', 'settings'];
 let sandboxRunning = false;
 let sandboxRaf = null;
 let watch = null;
+let overlay = null;
+let workspace = null;
+let sandboxScene = 'calibration';
 
 function showScreen(name) {
   if (!SCREENS.includes(name)) return;
@@ -64,6 +70,8 @@ function showScreen(name) {
   if (name === 'sandbox') startSandbox(); else stopSandbox();
   if (name !== 'watch') watch?.closePlayer();
   window.__vrScreen?.setActive(name === 'vrscreen');
+  overlay?.setActive(name === 'overlay');
+  workspace?.setActive(name);
 }
 $$('.nav-item').forEach((button) => button.addEventListener('click', () => showScreen(button.dataset.nav)));
 $$('[data-goto]').forEach((button) => button.addEventListener('click', () => showScreen(button.dataset.goto)));
@@ -243,7 +251,7 @@ function startSandbox() {
     lastRaw = raw;
     env = mapper.generate(normalizer.process(raw));
     sandbox.step(dt * env.timeScale, env);
-    sandbox.render(ctx, env, seconds);
+    sandbox.render(ctx, { ...env, scene: sandboxScene }, seconds);
     drawOscilloscope(raw, seconds);
     updateSandboxPanels();
     fpsFrames++;
@@ -457,11 +465,17 @@ async function boot() {
   renderCardboard();
   bindControls();
   bindStereoInput();
-  renderHome({ showScreen, tryWebXR, launchStereo });
+  renderHome({ showScreen, tryWebXR, launchStereo, t });
   watch = initWatch({ store, toast, t });
   initDeploy({ store, toast, t });
   window.__vrScreen = initVrScreen({ toast, t });
-  showScreen('home');
+  overlay = initOverlay({ toast, t });
+  workspace = await initLocalWorkspace({ store, t, toast, showScreen });
+  await initSceneRegistry({ store, t, onChange: (scene) => { sandboxScene = scene; } });
+  const commands = $('#androidCommands');
+  if (commands) commands.textContent = t('app.androidCommands');
+  const nativeOverlay = new URLSearchParams(window.location.search).get('nativeOverlay') === '1';
+  showScreen(nativeOverlay || window.location.hash === '#overlay' ? 'overlay' : 'home');
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
