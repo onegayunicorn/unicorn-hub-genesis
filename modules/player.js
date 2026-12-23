@@ -60,10 +60,14 @@ export function initPlayer({ t, toast, showScreen, profileStore, comfort, update
   function updatePlayButton() {
     const button = $('#playerPlayBtn');
     if (!button) return;
+    const label = $('#playerPlayLabel');
     const playing = activeEntry?.kind === 'image' ? false : !!video && !video.paused && !video.ended;
-    button.textContent = t(playing ? 'app.playerPause' : 'app.playerPlay');
+    if (label) {
+      label.removeAttribute('data-i18n');
+      label.textContent = t(playing ? 'app.playerPause' : 'app.playerPlay');
+    }
     button.setAttribute('aria-pressed', String(playing));
-    button.disabled = !activeEntry || activeEntry.kind === 'image';
+    button.disabled = !activeEntry || activeEntry.kind !== 'video' || !video;
   }
 
   function updateProgressUi() {
@@ -190,6 +194,7 @@ export function initPlayer({ t, toast, showScreen, profileStore, comfort, update
       updateProfileControls();
       updateAudioTracksSoon();
       updateProgressUi();
+      updatePlayButton();
       if (activeEntry.kind === 'video' && activeEntry.progress > 0 && activeEntry.progress < 0.95) {
         video.addEventListener('loadedmetadata', () => { if (duration()) video.currentTime = duration() * activeEntry.progress; }, { once: true });
       }
@@ -272,10 +277,15 @@ export function initPlayer({ t, toast, showScreen, profileStore, comfort, update
   }
   function renderFrameRequest() { renderRaf = requestAnimationFrame((time) => renderFrame(time)); }
 
-  function togglePlayback() {
+  async function togglePlayback() {
     if (!video || !activeEntry || activeEntry.kind !== 'video') return;
     if (video.paused || video.ended) {
-      video.play().then(() => comfort.startSession(profile.reminderMinutes)).catch(() => setStatus('app.playbackError'));
+      try {
+        await video.play();
+        comfort.startSession(profile.reminderMinutes);
+      } catch {
+        setStatus('app.playbackError');
+      }
     } else video.pause();
   }
 
