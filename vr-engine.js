@@ -103,19 +103,23 @@ export class Sandbox {
   clear() { this.bodies = []; }
   step(dt, env) {
     if (this.paused) return;
-    const g = env.gravity * 60 * dt * dt * 3.2; // scaled gravity for canvas feel
+    const frames = dt * 60;
+    const g = env.gravity * frames * frames * 3.2; // scaled gravity for canvas feel
+    // Real horizontal acceleration from tilt/gamepad/ring steering. This is
+    // the force that actually rolls the spheres across the floor.
+    const ax = (env.tiltForce || 0) * frames * frames * 3.2;
     const dragF = Math.pow(1 - env.drag * 0.35, dt * 60);
     for (const b of this.bodies) {
       b.vy += g;
-      b.vx += env.wind * 22 * dt;
+      b.vx += ax * (0.9 + b.r / 44);
       b.vx *= dragF; b.vy *= dragF;
-      const frames = dt * 60;
       b.x += b.vx * frames;
       b.y += b.vy * frames;
-      b.rot += b.vr;
+      // Rolling coupling: horizontal travel spins the sphere by x / radius.
+      b.rot += (b.vx * frames) / b.r + b.vr * frames;
       // walls
-      if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx) * 0.82; }
-      if (b.x > this.w - b.r) { b.x = this.w - b.r; b.vx = -Math.abs(b.vx) * 0.82; }
+      if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx) * 0.82; b.vr = -b.vr * 0.8; }
+      if (b.x > this.w - b.r) { b.x = this.w - b.r; b.vx = -Math.abs(b.vx) * 0.82; b.vr = -b.vr * 0.8; }
       if (b.y < b.r) { b.y = b.r; b.vy = Math.abs(b.vy) * 0.82; }
       if (b.y > this.h - b.r) { b.y = this.h - b.r; b.vy = -Math.abs(b.vy) * 0.78; b.vx *= 0.985; }
     }
@@ -189,13 +193,14 @@ export class Sandbox {
       ctx.stroke();
     }
     // bodies with glow (heart rate -> glow)
-    const pulse = 1 + Math.sin(tSec * (2 + env.pulse * 6)) * 0.12 * env.pulse;
+    const pulse = 1 + Math.sin(tSec * (2 + (env.pulse || 0) * 6)) * 0.12 * (env.pulse || 0);
+    const glow = Number.isFinite(env.glow) ? env.glow : 1;
     for (const b of this.bodies) {
       ctx.save();
       ctx.translate(b.x, b.y);
       ctx.rotate(b.rot);
       ctx.shadowColor = b.color;
-      ctx.shadowBlur = 26 * env.glow * pulse;
+      ctx.shadowBlur = 26 * glow * pulse;
       ctx.fillStyle = b.color;
       ctx.globalAlpha = 0.88;
       ctx.beginPath();
@@ -210,6 +215,24 @@ export class Sandbox {
       ctx.strokeStyle = 'rgba(255,255,255,0.35)';
       ctx.beginPath();
       ctx.moveTo(-b.r, 0); ctx.lineTo(b.r, 0);
+      ctx.stroke();
+      ctx.restore();
+    }
+    // Tilt direction cue: an arrow shows which way the balls are rolling.
+    const tilt = env.tiltForce || 0;
+    if (Math.abs(tilt) > 0.04) {
+      ctx.save();
+      ctx.strokeStyle = tilt > 0 ? 'rgba(0,245,255,0.9)' : 'rgba(255,45,141,0.9)';
+      ctx.lineWidth = 3;
+      const cx = w / 2, cy = h - 28;
+      const dir = Math.sign(tilt);
+      const len = 40 + Math.abs(tilt) * 90;
+      ctx.beginPath();
+      ctx.moveTo(cx - dir * len / 2, cy);
+      ctx.lineTo(cx + dir * len / 2, cy);
+      ctx.lineTo(cx + dir * (len / 2 - 12), cy - 8);
+      ctx.moveTo(cx + dir * len / 2, cy);
+      ctx.lineTo(cx + dir * (len / 2 - 12), cy + 8);
       ctx.stroke();
       ctx.restore();
     }
