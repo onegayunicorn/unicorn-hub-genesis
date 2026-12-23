@@ -1,0 +1,15 @@
+{
+  "name": "Sovereign VR Sandbox",
+  "short_name": "Sovereign VR",
+  "description": "Neural-linked WebXR sandbox: physics, biometrics, Cardboard stereo, 360° YouTube VR and GitHub Pages hosting.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#07030f",
+  "theme_color": "#07030f",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
