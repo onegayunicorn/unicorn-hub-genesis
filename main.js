@@ -1,4 +1,5 @@
-import { SensorNormalizer, SymbolicMapper, generateMockData, Sandbox, StereoRenderer, clamp01 } from './vr-engine.js';
+import { SensorNormalizer, SymbolicMapper, Sandbox, StereoRenderer, clamp01 } from './vr-engine.js';
+import { GamepadDriver, BluetoothDriver, BatteryDriver, GeolocationDriver, probeCapabilities } from './modules/device-sensors.js';
 import { initDeploy } from './deploy.js';
 import { initVrScreen } from './vr-screen.js';
 import { enterWebXR } from './webxr-viewer.js';
@@ -83,39 +84,52 @@ $$('.nav-item').forEach((button) => button.addEventListener('click', () => showS
 $$('[data-goto]').forEach((button) => button.addEventListener('click', () => showScreen(button.dataset.goto)));
 
 // ---------- Sandbox ----------
+// Real sensor state. Nothing here is synthesized: tilt comes from
+// DeviceOrientationEvent/DeviceMotionEvent (SteeringController), the gamepad
+// from navigator.getGamepads(), battery from navigator.getBattery(),
+// location from navigator.geolocation, and BLE from Web Bluetooth GATT.
+// Until a driver delivers a real sample the corresponding panel shows an
+// honest empty state instead of invented numbers.
 const normalizer = new SensorNormalizer(0.2);
 const mapper = new SymbolicMapper();
 const sandbox = new Sandbox(900, 520);
-const manual = { heartRate: 0, alpha: 0, beta: 0, theta: 0, gamma: 0 };
-let env = mapper.generate(normalizer.process(generateMockData(0)));
+const realSensors = {
+  tilt: null, // { source, alpha, beta, gamma, ax, ay, az, value, timestamp }
+  gamepad: null, // { id, axes, buttons, steering, timestamp }
+  battery: null, // { level, charging, timestamp }
+  geo: null, // { latitude, longitude, accuracy, speed, heading, timestamp }
+  ble: null, // { device, service, characteristic, text, number, timestamp }
+};
+// Environment is derived only from real samples. Until tilt/gamepad data
+// arrives, use a neutral resting environment (no invented biometrics).
+let env = mapper.generate(normalizer.process({
+  heartRate: 72, hrv: 52, alpha: 0.5, beta: 0.5, theta: 0.5, gamma: 0.5, temperature: 36.6,
+}));
 let lastTs = 0;
 let fpsFrames = 0;
 let fpsTime = 0;
 let lastRaw = null;
 const deviceMotion = { active: false, x: 0, y: 0 };
 let motionController = null;
+let gamepadDriver = null;
+let batteryDriver = null;
+let geoDriver = null;
+let bleDriver = null;
 
 const ENV_DEFS = [
   { key: 'gravity', labelKey: 'app.gravity', fmt: (v) => v.toFixed(2) + ' m/s²', bar: (v) => (v - 2) / 7.81 },
-  { key: 'glow', labelKey: 'app.glow', fmt: (v) => v.toFixed(2) + '×', bar: (v) => (v - 0.2) / 1.8 },
-  { key: 'fog', labelKey: 'app.fog', fmt: (v) => Math.round(v * 100) + '%', bar: (v) => (v - 0.1) / 0.8 },
-  { key: 'timeScale', labelKey: 'app.timeScale', fmt: (v) => v.toFixed(2) + '×', bar: (v) => (v - 0.5) / 1.0 },
-  { key: 'wind', labelKey: 'app.wind', fmt: (v) => v.toFixed(2), bar: (v) => v / 0.5 },
+  { key: 'drag', labelKey: 'app.drag', fmt: (v) => v.toFixed(3), bar: (v) => (v - 0.05) / 0.25 },
+  { key: 'wind', labelKey: 'app.wind', fmt: (v) => (v >= 0 ? '+' : '') + v.toFixed(2), bar: (v) => (v + 0.5) / 1.0 },
 ];
+// Real sensor panels. Each entry reads from a live driver; `get` returns null
+// until the first real sample arrives, and the panel shows an empty state.
 const SENSOR_DEFS = [
-  { key: 'heartRate', labelKey: 'app.heartRate', unit: 'bpm', fmt: (v) => Math.round(v) },
-  { key: 'alpha', labelKey: 'app.alpha', unit: '', fmt: (v) => v.toFixed(2) },
-  { key: 'beta', labelKey: 'app.beta', unit: '', fmt: (v) => v.toFixed(2) },
-  { key: 'theta', labelKey: 'app.theta', unit: '', fmt: (v) => v.toFixed(2) },
-  { key: 'gamma', labelKey: 'app.gamma', unit: '', fmt: (v) => v.toFixed(2) },
-  { key: 'temperature', labelKey: 'app.temperature', unit: '°C', fmt: (v) => v.toFixed(1) },
-];
-const SLIDER_DEFS = [
-  { key: 'heartRate', labelKey: 'app.heartRate', min: -40, max: 60 },
-  { key: 'alpha', labelKey: 'app.alpha', min: -0.4, max: 0.5, step: 0.01 },
-  { key: 'beta', labelKey: 'app.beta', min: -0.4, max: 0.5, step: 0.01 },
-  { key: 'theta', labelKey: 'app.theta', min: -0.3, max: 0.6, step: 0.01 },
-  { key: 'gamma', labelKey: 'app.gamma', min: -0.3, max: 0.6, step: 0.01 },
+  { key: 'tilt', labelKey: 'app.sensorTilt', get: () => realSensors.tilt, fmt: (s) => s.source === 'orientation' ? `α ${s.alpha?.toFixed(0) ?? '—'}° β ${s.beta?.toFixed(0) ?? '—'}° γ ${s.gamma?.toFixed(0) ?? '—'}°` : `ax ${s.ax?.toFixed(1) ?? '—'} ay ${s.ay?.toFixed(1) ?? '—'} az ${s.az?.toFixed(1) ?? '—'}` },
+  { key: 'steer', labelKey: 'app.sensorSteer', get: () => realSensors.tilt, fmt: (s) => (s.value >= 0 ? '+' : '') + s.value.toFixed(2) },
+  { key: 'gamepad', labelKey: 'app.sensorGamepad', get: () => realSensors.gamepad, fmt: (s) => s.id ? `${s.id.slice(0, 18)} · ${(s.steering >= 0 ? '+' : '') + s.steering.toFixed(2)}` : '—' },
+  { key: 'battery', labelKey: 'app.sensorBattery', get: () => realSensors.battery, fmt: (s) => `${s.level}%${s.charging ? ' · ' + t('app.charging') : ''}` },
+  { key: 'geo', labelKey: 'app.sensorGeo', get: () => realSensors.geo, fmt: (s) => `${s.latitude.toFixed(4)}, ${s.longitude.toFixed(4)}` },
+  { key: 'ble', labelKey: 'app.sensorBle', get: () => realSensors.ble, fmt: (s) => s.text ?? (s.number !== null ? String(s.number) : '—') },
 ];
 
 function renderSandboxControls() {
@@ -158,36 +172,6 @@ function renderSandboxControls() {
       sensors.appendChild(chip);
     }
   }
-  const sliders = $('#sliderGrid');
-  if (sliders) {
-    sliders.replaceChildren();
-    for (const def of SLIDER_DEFS) {
-      const row = document.createElement('div');
-      row.className = 'slider-row';
-      const label = document.createElement('label');
-      const name = document.createElement('span');
-      name.textContent = t(def.labelKey);
-      const output = document.createElement('b');
-      output.dataset.sliderVal = def.key;
-      output.textContent = '0';
-      label.append(name, output);
-      const input = document.createElement('input');
-      input.type = 'range';
-      input.min = String(def.min);
-      input.max = String(def.max);
-      input.step = String(def.step || 1);
-      input.value = '0';
-      input.dataset.slider = def.key;
-      input.setAttribute('aria-label', t(def.labelKey));
-      input.addEventListener('input', () => {
-        const value = Number(input.value);
-        manual[def.key] = value;
-        output.textContent = value > 0 ? '+' + value : String(value);
-      });
-      row.append(label, input);
-      sliders.appendChild(row);
-    }
-  }
 }
 
 function updateSandboxPanels() {
@@ -197,11 +181,12 @@ function updateSandboxPanels() {
     if (value) value.textContent = def.fmt(env[def.key]);
     if (bar) bar.style.width = Math.round(clamp01(def.bar(env[def.key])) * 100) + '%';
   }
-  if (lastRaw) {
-    for (const def of SENSOR_DEFS) {
-      const value = document.querySelector(`[data-sensor="${def.key}"]`);
-      if (value) value.textContent = `${def.fmt(lastRaw[def.key])}${def.unit ? ' ' + def.unit : ''}`;
-    }
+  for (const def of SENSOR_DEFS) {
+    const value = document.querySelector(`[data-sensor="${def.key}"]`);
+    if (!value) continue;
+    const sample = def.get ? def.get() : null;
+    if (!sample) { value.textContent = t('app.noSensorData'); continue; }
+    try { value.textContent = def.fmt(sample); } catch { value.textContent = t('app.noSensorData'); }
   }
 }
 
@@ -219,13 +204,14 @@ function drawOscilloscope(raw, seconds) {
   for (let x = 0; x <= width; x += 45) { ctx.moveTo(x, 0); ctx.lineTo(x, height); }
   for (let y = 0; y <= height; y += 30) { ctx.moveTo(0, y); ctx.lineTo(width, y); }
   ctx.stroke();
-  const bands = [
-    { value: raw.alpha, color: '#00f5ff', frequency: 2.2, amplitude: 0.32 },
-    { value: raw.beta, color: '#ff2d8d', frequency: 5.5, amplitude: 0.22 },
-    { value: raw.theta, color: '#8b5cf6', frequency: 1.1, amplitude: 0.4 },
-    { value: raw.gamma, color: '#fbbf24', frequency: 11, amplitude: 0.12 },
+  // Live traces from real drivers only: tilt steering, gamepad steering,
+  // and the keyboard fallback value. No synthetic bands.
+  const traces = [
+    { value: raw.tilt, color: '#00f5ff', frequency: 2.2, amplitude: 0.32 },
+    { value: raw.gamepad, color: '#ff2d8d', frequency: 5.5, amplitude: 0.22 },
+    { value: raw.keyboard, color: '#fbbf24', frequency: 11, amplitude: 0.12 },
   ];
-  for (const band of bands) {
+  for (const band of traces) {
     ctx.strokeStyle = band.color;
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -257,14 +243,30 @@ function startSandbox() {
     const dt = Math.min(0.05, (timestamp - lastTs) / 1000 || 0.016);
     lastTs = timestamp;
     const seconds = timestamp / 1000;
-    const raw = generateMockData(seconds, manual);
-    if (deviceMotion.active) {
-      raw.alpha = clamp01(raw.alpha + deviceMotion.x * 0.4);
-      raw.beta = clamp01(raw.beta + deviceMotion.y * 0.4);
-    }
+    // Real input only: live tilt steering, gamepad axis, or keyboard fallback.
+    // Physics is driven directly by the steering value; nothing is synthesized.
+    const tiltValue = deviceMotion.active ? deviceMotion.x : 0;
+    const gamepadValue = realSensors.gamepad?.steering ?? 0;
+    const keyboardValue = motionController?.mode === 'keyboard' ? (motionController.value ?? 0) : 0;
+    const steer = deviceMotion.active ? tiltValue : (realSensors.gamepad ? gamepadValue : keyboardValue);
+    const raw = {
+      tilt: clamp01((tiltValue + 1) / 2),
+      gamepad: clamp01((gamepadValue + 1) / 2),
+      keyboard: clamp01((keyboardValue + 1) / 2),
+    };
     lastRaw = raw;
-    env = mapper.generate(normalizer.process(raw));
-    sandbox.step(dt * env.timeScale, env);
+    // Direct mapping: steering -> wind, tilt magnitude -> gravity, gamepad -> drag.
+    env = {
+      gravity: 2 + (1 - Math.abs(steer)) * 7.81,
+      drag: 0.05 + clamp01(Math.abs(gamepadValue)) * 0.25,
+      wind: steer * 0.5,
+      glow: 1,
+      fog: 0,
+      pulse: 0,
+      timeScale: 1,
+      temp: 0,
+    };
+    sandbox.step(dt, env);
     sandbox.render(ctx, { ...env, scene: sandboxScene }, seconds);
     drawOscilloscope(raw, seconds);
     updateSandboxPanels();
@@ -418,7 +420,11 @@ function bindControls() {
 async function boot() {
   await initI18n();
   renderSandboxControls();
-  sandboxHardware = initSandboxHardware({ t, toast });
+  sandboxHardware = initSandboxHardware({
+    t,
+    toast,
+    onSample: (sample) => { realSensors.ble = sample; },
+  });
   renderCardboard();
   bindControls();
   motionController = await initSandboxMotion({
@@ -434,13 +440,53 @@ async function boot() {
       deviceMotion.x = value;
       deviceMotion.y = 0;
     },
+    onSample: (sample) => { realSensors.tilt = sample; },
   });
+  // Real drivers: gamepad, battery, geolocation. BLE is owned by the
+  // Sandbox hardware panel (user-gesture connect).
+  gamepadDriver = new GamepadDriver({
+    onSample: (sample) => { realSensors.gamepad = sample; },
+    onStatus: (status, id) => {
+      if (status === 'connected') toast(t('app.gamepadConnected', { value: id || '' }));
+      if (status === 'disconnected') toast(t('app.gamepadDisconnected'));
+    },
+  });
+  gamepadDriver.start();
+  batteryDriver = new BatteryDriver({ onSample: (sample) => { realSensors.battery = sample; } });
+  batteryDriver.start();
+  geoDriver = new GeolocationDriver({
+    onSample: (sample) => { realSensors.geo = sample; },
+    onStatus: (status) => {
+      if (status === 'denied') toast(t('app.geoDenied'));
+      else if (status === 'failed') toast(t('app.geoFailed'));
+    },
+  });
+  geoDriver.start();
+  bleDriver = new BluetoothDriver({
+    onSample: (sample) => { realSensors.ble = sample; },
+    onStatus: () => {},
+  });
+  window.__sandboxBle = bleDriver;
+  window.__sandboxCaps = probeCapabilities();
   const refreshSandboxLifecycle = () => {
-    if (document.hidden) stopSandbox();
-    else if (!$('#screen-sandbox')?.hidden) startSandbox();
+    if (document.hidden) {
+      stopSandbox();
+      gamepadDriver?.stop();
+      geoDriver?.stop();
+    } else if (!$('#screen-sandbox')?.hidden) {
+      startSandbox();
+      if (!gamepadDriver?.running) gamepadDriver?.start();
+      if (!geoDriver?.running) geoDriver?.start();
+    }
   };
   document.addEventListener('visibilitychange', refreshSandboxLifecycle);
-  window.addEventListener('pagehide', stopSandbox);
+  window.addEventListener('pagehide', () => {
+    stopSandbox();
+    gamepadDriver?.stop();
+    batteryDriver?.stop();
+    geoDriver?.stop();
+    bleDriver?.disconnect();
+  });
   window.addEventListener('pageshow', refreshSandboxLifecycle);
   bindStereoInput();
   renderHome({ showScreen, tryWebXR, launchStereo, t });
