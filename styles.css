@@ -149,7 +149,12 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--cyan); outl
 .steering-copy { display: grid; gap: 3px; }
 .steering-copy span { color: var(--muted); font-size: 12px; }
 .steering-copy output { color: var(--text); font-size: 17px; font-variant-numeric: tabular-nums; font-weight: 800; }
-@media (prefers-reduced-motion: reduce) { .steering-arrow { transition: none; } }
+.tilt-bar { position: relative; height: 54px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); overflow: hidden; margin: 0 0 10px; }
+.tilt-bar::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--border); }
+.tilt-knob { position: absolute; top: 50%; left: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 14px rgba(0,245,255,.5); transition: left 50ms linear; }
+.steering-verdict { font-size: 20px; letter-spacing: .1em; text-align: center; color: var(--cyan); min-height: 26px; margin: 0 0 10px; }
+.tilt-controls { margin-top: 0; }
+@media (prefers-reduced-motion: reduce) { .steering-arrow { transition: none; } .tilt-knob { transition: none; } }
 .env-chip { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 11px 12px; }
 .env-chip .env-label { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 700; }
 .env-chip .env-value { font-size: 18px; font-weight: 800; margin-top: 3px; font-variant-numeric: tabular-nums; }
@@ -425,7 +430,7 @@ select:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
   .game-row .btn { flex: 1; padding-left: 10px; padding-right: 10px; }
   .add-row { flex-direction: column; }
   .add-row .btn { width: 100%; }
-  .bottom-nav { padding-left: 2px; padding-right: 2px; overflow-x: auto; grid-template-columns: repeat(10, minmax(58px, 1fr)); scrollbar-width: none; }
+  .bottom-nav { padding-left: 2px; padding-right: 2px; overflow-x: auto; grid-template-columns: repeat(11, minmax(58px, 1fr)); scrollbar-width: none; }
   .bottom-nav::-webkit-scrollbar { display: none; }
   .overlay-setting-row { align-items: flex-start; flex-direction: column; }
   .stepper { width: 100%; justify-content: space-between; }
@@ -456,3 +461,37 @@ select:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
   #screen-cardboard { display: block !important; }
   .card, .cardboard-preview { border-color: #777; background: #fff; color: #000; }
 }
+
+/* Game Portal, worlds, bundles and smart ring */
+.portal-hero { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.portal-hero h3 { margin: 0 0 6px; }
+.portal-hero > div { flex: 1 1 260px; }
+.mode-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 18px 0 14px; }
+.mode-tab { min-height: 44px; padding: 10px 16px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font-weight: 700; font-size: 13px; }
+.mode-tab.is-active { color: var(--bg); background: var(--cyan); border-color: var(--cyan); }
+.mode-tab:focus-visible, .world-card:focus-visible, .bundle-row button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.world-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin-top: 14px; }
+.world-card { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); text-align: left; color: var(--text); min-height: 168px; }
+.world-card.is-selected { border-color: var(--cyan); box-shadow: 0 0 0 1px rgba(0,245,255,.35); }
+.world-visual { height: 74px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 30% 20%, rgba(0,245,255,.35), transparent 60%), linear-gradient(135deg, rgba(139,92,246,.45), rgba(255,45,141,.2)); font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--text); }
+.world-visual[data-engine="babylon"] { background: radial-gradient(circle at 70% 20%, rgba(52,211,153,.4), transparent 60%), linear-gradient(135deg, rgba(0,245,255,.28), rgba(139,92,246,.3)); }
+.world-visual[data-engine="unity"] { background: radial-gradient(circle at 30% 80%, rgba(251,191,36,.35), transparent 60%), linear-gradient(135deg, rgba(255,45,141,.32), rgba(139,92,246,.25)); }
+.world-visual[data-engine="webxr"] { background: radial-gradient(circle at 50% 10%, rgba(0,245,255,.45), transparent 60%), linear-gradient(135deg, rgba(52,211,153,.22), rgba(0,245,255,.18)); }
+.world-title { margin: 0; font-size: 15px; font-weight: 800; }
+.world-meta { margin: 0; color: var(--muted); font-size: 12px; }
+.world-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; }
+.world-actions .btn { min-height: 38px; padding: 7px 12px; font-size: 12px; }
+.bundle-types { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+.bundle-type { padding: 6px 11px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); font-size: 11px; font-weight: 700; }
+.bundle-list { display: flex; flex-direction: column; gap: 10px; }
+.bundle-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px; border-radius: var(--radius-sm); background: var(--surface); border: 1px solid var(--border); }
+.bundle-row .b-name { flex: 1 1 150px; font-weight: 700; font-size: 13px; overflow-wrap: anywhere; }
+.bundle-row .b-kind { font-size: 11px; padding: 4px 9px; border-radius: 999px; background: var(--surface-2); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.bundle-row .btn { min-height: 38px; padding: 7px 12px; font-size: 12px; }
+.ring-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 14px; }
+.ring-chip { padding: 12px; border-radius: var(--radius-sm); background: var(--surface); border: 1px solid var(--border); }
+.ring-chip .r-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .09em; }
+.ring-chip .r-value { margin-top: 5px; font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ring-chip.is-active { border-color: var(--green); }
+#bundleForm select { min-height: 44px; border-radius: var(--radius-sm); background: var(--bg-2); color: var(--text); border: 1px solid var(--border); padding: 8px 10px; }
+#bundleForm select option { background: var(--bg-2); color: var(--text); }
