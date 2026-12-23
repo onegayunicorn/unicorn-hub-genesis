@@ -69,7 +69,7 @@
       <!-- SANDBOX -->
       <section class="screen" id="screen-sandbox" data-screen="sandbox" hidden="">
         <h2 class="section-title" data-i18n="app.sandboxTitle">Virtual Sandbox</h2>
-        <p class="section-sub" data-i18n="app.sandboxSub">A local 2D canvas demo with simulated biometrics. Rapier, Three.js and hardware sensors are not connected.</p>
+        <p class="section-sub" data-i18n="app.sandboxSub">Device tilt steering is optional; biometrics and EEG signals are simulated. No external sensor feed or 3D engine is connected.</p>
 
         <div class="card">
           <h3 data-i18n="app.sceneTitle">Built-in scenes</h3>
@@ -85,14 +85,14 @@
         <div class="canvas-wrap">
           <canvas id="sandboxCanvas" width="900" height="520" data-i18n-aria-label="app.sandboxCanvasLabel" aria-label="Interactive 2D physics sandbox"></canvas>
           <div class="canvas-hud">
-            <span id="hudFps">60 FPS</span>
-            <span id="hudBodies">0 orbs</span>
+            <span id="hudFps">—</span>
+            <span id="hudBodies">—</span>
           </div>
         </div>
 
         <div class="control-row">
           <button type="button" class="btn btn-primary" id="spawnBtn"><span data-i18n="app.spawn">Spawn 5 orbs</span></button>
-          <button type="button" class="btn btn-ghost" id="pauseBtn"><span data-i18n="app.pause">Pause</span></button>
+          <button type="button" class="btn btn-ghost" id="pauseBtn" aria-pressed="false"><span data-i18n="app.pause">Pause</span></button>
           <button type="button" class="btn btn-ghost" id="clearBtn"><span data-i18n="app.clear">Clear</span></button>
           <button type="button" class="btn btn-ghost" id="motionBtn" aria-pressed="false"><span id="motionBtnLabel" data-i18n="app.liveMotion">Use my device motion</span></button>
         </div>
@@ -105,6 +105,14 @@
             <span data-i18n="app.steeringValueLabel">Steering input</span>
             <output id="steeringValue" aria-live="off">0.00</output>
           </div>
+        </div>
+
+        <div class="card motion-sensitivity-card">
+          <div class="slider-row">
+            <label for="motionSensitivity"><span data-i18n="app.motionSensitivity">Device tilt sensitivity</span><b id="motionSensitivityValue">1.10×</b></label>
+            <input id="motionSensitivity" type="range" min="0.25" max="2.5" step="0.05" value="1.10" data-i18n-aria-label="app.motionSensitivity" aria-describedby="motionSensitivityHelp" aria-label="Device tilt sensitivity">
+          </div>
+          <p class="card-note" id="motionSensitivityHelp" data-i18n="app.motionSensitivityHelp">Adjust how strongly tilt steers. Lower settings feel gentler; higher settings reach full steering with less tilt. Default: 1.10×.</p>
         </div>
 
         <div class="env-grid" id="envGrid"></div>
@@ -124,7 +132,7 @@
         <div class="card">
           <h3 data-i18n="app.bleTitle">BLE device connection &amp; motion</h3>
           <p class="card-note" data-i18n="app.bleNote">Connects to a nearby BLE device only. Sensor characteristics and controller input are not implemented.</p>
-          <button type="button" class="btn btn-ghost" id="bleBtn"><span data-i18n="app.bleConnect">Connect Bluetooth device</span></button>
+          <button type="button" class="btn btn-ghost" id="bleBtn" aria-pressed="false"><span id="bleBtnLabel" data-i18n="app.bleConnect">Connect Bluetooth device</span></button>
           <p class="mini-status" id="bleStatus"></p>
           <h4 data-i18n="app.capTitle">Device capabilities</h4>
           <div class="cap-list" id="capList"></div>
@@ -305,9 +313,9 @@
               <p class="mini-status" id="splitViewNote"></p>
               <div class="control-row">
                 <label class="check-control"><input id="splitViewToggle" type="checkbox"><span data-i18n="app.splitView">Split-screen viewer</span></label>
-                <button type="button" class="btn btn-ghost" id="swapEyesBtn" aria-pressed="false" data-i18n="app.swapEyesOff">Swap eyes: off</button>
+                <button type="button" class="btn btn-ghost" id="swapEyesBtn" aria-pressed="false">Swap eyes</button>
                 <button type="button" class="btn btn-ghost" id="recenterBtn"><span data-i18n="app.recenter">Recenter view</span></button>
-                <button type="button" class="btn btn-ghost" id="orientationBtn" aria-pressed="false" data-i18n="app.orientationOff">Motion look: off</button>
+                <button type="button" class="btn btn-ghost" id="orientationBtn" aria-pressed="false">Motion look</button>
                 <button type="button" class="btn btn-ghost" id="subtitleBtn"><span data-i18n="app.loadSubtitles">Load subtitles</span></button>
                 <input id="subtitleFileInput" type="file" accept=".vtt,.srt,text/vtt,application/x-subrip" hidden="">
               </div>
@@ -447,7 +455,7 @@
           <div class="canvas-hud">
             <span id="vrHudMode">Local render</span>
             <span id="vrHudLatency">Latency —</span>
-            <span id="vrHudFps">60 FPS</span>
+            <span id="vrHudFps">—</span>
             <span id="vrHudBitrate">Local WebXR</span>
           </div>
         </div>
