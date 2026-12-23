@@ -33,6 +33,7 @@ body {
 button, input { font: inherit; }
 button { cursor: pointer; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.sr-only:focus { position: fixed; width: auto; height: auto; clip: auto; z-index: 200; padding: 10px; background: var(--bg); color: var(--text); }
 
 .app-shell { max-width: 1080px; margin: 0 auto; padding: 0 16px calc(var(--nav-h) + 28px); }
 
@@ -179,11 +180,11 @@ input[type="range"] { width: 100%; accent-color: var(--pink); min-height: 32px; 
 .video-thumb { position: relative; aspect-ratio: 16 / 9; background: #000; }
 .video-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .video-thumb .play-badge { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.35); }
-.video-thumb .play-badge span { width: 52px; height: 52px; border-radius: 50%; background: rgba(255,45,141,.9); display: grid; place-items: center; font-size: 20px; color: #fff; }
+.video-thumb .play-badge svg { width: 52px; height: 52px; padding: 14px; border-radius: 50%; background: rgba(255,45,141,.9); color: #fff; }
 .video-meta { padding: 12px 14px; }
 .video-meta h4 { margin: 0 0 3px; font-size: 14.5px; line-height: 1.35; }
 .video-meta p { margin: 0; color: var(--muted); font-size: 12px; }
-.video-del { position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border); background: rgba(0,0,0,.6); color: #fff; font-size: 15px; }
+.video-del { position: absolute; top: 8px; right: 8px; min-height: 44px; border-radius: 12px; border: 1px solid var(--border); background: rgba(0,0,0,.8); color: #fff; font-size: 12px; padding: 8px 12px; }
 
 /* Deploy */
 .hosting-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
@@ -271,7 +272,11 @@ input[type="range"] { width: 100%; accent-color: var(--pink); min-height: 32px; 
 .game-overlay { position: fixed; inset: 0; z-index: 100; background: var(--bg-2); display: flex; flex-direction: column; }
 .game-bar { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--border); }
 .game-bar strong { font-size: 15px; }
+.game-actions { margin: 0; }
 #gameFrame { flex: 1; width: 100%; border: 0; background: #fff; }
+.xr-overlay { position: fixed; inset: 0; z-index: 110; background: #000; }
+.xr-overlay canvas { display: block; width: 100%; height: 100%; }
+.xr-hud { position: absolute; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--text); }
 
 /* Toast */
 .toast {
@@ -282,5 +287,32 @@ input[type="range"] { width: 100%; accent-color: var(--pink); min-height: 32px; 
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .screen, .live-dot { animation: none; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
+
+@media (max-width: 640px) {
+  .app-shell { padding-left: 12px; padding-right: 12px; }
+  .topbar-sub { display: none; }
+  .live-pill { padding: 7px 9px; }
+  .card { padding: 14px; }
+  .pkg-row, .game-row, .dim-row { align-items: flex-start; flex-wrap: wrap; }
+  .pkg-row .pkg-desc { flex-basis: 100%; order: 3; }
+  .game-row .g-name { flex-basis: calc(100% - 60px); }
+  .game-row .btn { flex: 1; padding-left: 10px; padding-right: 10px; }
+  .add-row { flex-direction: column; }
+  .add-row .btn { width: 100%; }
+  .bottom-nav { padding-left: 2px; padding-right: 2px; overflow-x: auto; grid-template-columns: repeat(6, minmax(58px, 1fr)); }
+  .nav-item { font-size: 9px; min-width: 58px; }
+  .nav-item svg { width: 20px; height: 20px; }
+  .mode-tab { font-size: 11px; }
+  .canvas-hud { flex-wrap: wrap; gap: 5px; justify-content: flex-start; }
+  .stereo-hud, .xr-hud { align-items: flex-start; }
+}
+
+@media print {
+  .topbar, .bottom-nav, .control-row, .hero-actions, .toast { display: none !important; }
+  body { background: #fff; color: #000; }
+  .screen[hidden] { display: none !important; }
+  #screen-cardboard { display: block !important; }
+  .card, .cardboard-preview { border-color: #777; background: #fff; color: #000; }
 }
