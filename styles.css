@@ -162,8 +162,11 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--cyan); outl
 #oscCanvas { display: block; width: 100%; height: auto; border-radius: var(--radius-sm); border: 1px solid var(--border); background: #05030d; }
 .slider-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 14px; }
 .slider-row label { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); font-weight: 700; margin-bottom: 5px; }
-.slider-row label b { color: var(--text); font-variant-numeric: tabular-nums; }
+.slider-row label b, .slider-row label output { color: var(--text); font-variant-numeric: tabular-nums; }
 input[type="range"] { width: 100%; accent-color: var(--pink); min-height: 32px; }
+.motion-sensitivity-card { margin-top: 16px; }
+.motion-sensitivity-card input[type="range"] { min-height: 44px; accent-color: var(--cyan); }
+.motion-sensitivity-card .card-note { margin: 8px 0 0; }
 .cap-list { display: flex; flex-direction: column; gap: 7px; }
 .cap-row { display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,.3); border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; font-size: 13px; }
 .cap-badge { font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
