@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sovereign VR Overlay</string>
+    <string name="start_overlay">Start VR overlay</string>
+    <string name="stop_overlay">Stop VR overlay</string>
+    <string name="open_overlay_settings">Open overlay permission settings</string>
+    <string name="consent_explainer">System-wide VR requires your explicit “Display over other apps” approval. It can obscure other apps and uses battery. No battery-optimization exemption is requested. Use the persistent notification or Exit VR to stop it.</string>
+    <string name="permission_needed">Overlay permission is required. Approve it in system settings, then return here.</string>
+    <string name="permission_granted">Overlay permission granted. Start only when you are ready.</string>
+    <string name="overlay_running">VR overlay running. Use the notification or Exit VR to stop.</string>
+    <string name="channel_name">VR overlay status</string>
+    <string name="notification_title">Sovereign VR overlay active</string>
+    <string name="notification_text">Tap to return to controls</string>
+    <string name="notification_exit">Exit VR</string>
+</resources>
