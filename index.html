@@ -2,7 +2,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#07030f">
-  <meta name="description" content="Sovereign VR Sandbox — neural-linked WebXR sandbox with physics, biometrics, Cardboard stereo viewer, 360° YouTube VR and one-tap GitHub Pages hosting.">
+  <meta name="description" content="Local-first VR media workspace for flat, 180° and 360° playback, viewer tuning, comfort controls and calm sandbox scenes.">
   <title>Sovereign VR Sandbox</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -17,7 +17,7 @@
         </span>
         <div>
           <p class="eyebrow" data-i18n="app.title">Sovereign VR Sandbox</p>
-          <p class="topbar-sub" data-i18n="app.subtitle">Browser-based VR demos: canvas physics, simulated biometrics, Cardboard stereo, 360° video and GitHub Pages publishing.</p>
+          <p class="topbar-sub" data-i18n="app.subtitle">A local-first VR media workspace for flat, 180° and 360° playback, viewer tuning, comfort controls, and calm sandbox scenes.</p>
         </div>
       </div>
       <span class="live-pill"><span class="live-dot"></span><span data-i18n="app.liveDemo">Interactive demo</span></span>
@@ -28,16 +28,27 @@
       <section class="screen" id="screen-home" data-screen="home">
         <div class="hero">
           <h1 data-i18n="app.title">Sovereign VR Sandbox</h1>
-          <p class="hero-sub" data-i18n="app.subtitle">Browser-based VR demos: canvas physics, simulated biometrics, Cardboard stereo, 360° video and GitHub Pages publishing.</p>
+          <p class="hero-sub" data-i18n="app.subtitle">A local-first VR media workspace for flat, 180° and 360° playback, viewer tuning, comfort controls, and calm sandbox scenes.</p>
           <div class="hero-actions">
             <button type="button" class="btn btn-primary" id="homeEnterVrBtn"><span data-i18n="app.enterVR">Enter VR Mode</span></button>
             <button type="button" class="btn btn-ghost" data-goto="sandbox"><span data-i18n="app.sandbox">Sandbox</span></button>
+            <button type="button" class="btn btn-ghost" data-goto="library"><span data-i18n="app.openLibrary">Open library</span></button>
           </div>
           <div class="stats-row" id="statsRow">
             <div class="stat-chip"><strong>2D</strong><span data-i18n="app.statsPhysics">Canvas physics simulation</span></div>
             <div class="stat-chip"><strong>6</strong><span data-i18n="app.statsSensors">6 displayed sensor signals</span></div>
             <div class="stat-chip"><strong>8</strong><span data-i18n="app.statsEnv">8 mapped environment params</span></div>
             <div class="stat-chip"><strong>DEMO</strong><span data-i18n="app.statsNetwork">Simulated network portal</span></div>
+          </div>
+        </div>
+
+        <div class="card continue-card" id="continueCard" hidden="">
+          <h3 data-i18n="app.continueTitle">Continue watching</h3>
+          <strong id="continueTitle"></strong>
+          <p class="card-note" id="continueInfo"></p>
+          <div class="control-row">
+            <button type="button" class="btn btn-primary" id="continueBtn"><span data-i18n="app.continuePlay">Resume playback</span></button>
+            <button type="button" class="btn btn-ghost" id="continueOpenLibraryBtn"><span data-i18n="app.openLibrary">Open library</span></button>
           </div>
         </div>
 
@@ -59,6 +70,17 @@
       <section class="screen" id="screen-sandbox" data-screen="sandbox" hidden="">
         <h2 class="section-title" data-i18n="app.sandboxTitle">Virtual Sandbox</h2>
         <p class="section-sub" data-i18n="app.sandboxSub">A local 2D canvas demo with simulated biometrics. Rapier, Three.js and hardware sensors are not connected.</p>
+
+        <div class="card">
+          <h3 data-i18n="app.sceneTitle">Built-in scenes</h3>
+          <p class="card-note" data-i18n="app.sceneSub">Choose a calm calibration, cinema, or panorama palette. These lightweight scenes run locally in the canvas sandbox.</p>
+          <div class="scene-options" id="sceneOptions"></div>
+          <div class="slider-grid scene-tuning">
+            <div class="slider-row"><label for="sceneBrightness"><span data-i18n="app.sceneBrightness">Scene brightness</span><b id="sceneBrightnessValue">100%</b></label><input id="sceneBrightness" type="range" min="70" max="130" value="100"></div>
+            <div class="slider-row"><label for="sceneHue"><span data-i18n="app.sceneHue">Ambient hue</span><b id="sceneHueValue">0°</b></label><input id="sceneHue" type="range" min="-45" max="45" value="0"></div>
+          </div>
+          <button type="button" class="btn btn-ghost" id="sceneResetBtn"><span data-i18n="app.sceneReset">Reset scene tuning</span></button>
+        </div>
 
         <div class="canvas-wrap">
           <canvas id="sandboxCanvas" width="900" height="520" data-i18n-aria-label="app.sandboxCanvasLabel" aria-label="Interactive 2D physics sandbox"></canvas>
@@ -158,6 +180,194 @@
         </form>
         <p class="empty-note" id="emptyVideos" hidden="" data-i18n="app.emptyVideos">No custom videos yet.</p>
         <div class="video-grid" id="customVideoGrid"></div>
+      </section>
+
+      <!-- LOCAL MEDIA LIBRARY -->
+      <section class="screen" id="screen-library" data-screen="library" hidden="">
+        <h2 class="section-title" data-i18n="app.libraryTitle">Local media library</h2>
+        <p class="section-sub" data-i18n="app.librarySub">Choose videos or photos from this device. Media stays local; only lightweight library details are saved.</p>
+        <div class="card">
+          <p class="card-note" data-i18n="app.mediaPrivacy">Your media is not uploaded or copied. Browser file access can expire; the app will ask you to reselect a file if needed.</p>
+          <div class="control-row">
+            <button type="button" class="btn btn-primary" id="chooseMediaBtn"><span data-i18n="app.chooseFiles">Choose media files</span></button>
+            <button type="button" class="btn btn-ghost" id="chooseFolderBtn"><span data-i18n="app.chooseFolder">Choose a folder</span></button>
+            <button type="button" class="btn btn-ghost" id="networkToggleBtn" aria-expanded="false"><span data-i18n="app.addNetworkSource">Add HTTPS media URL</span></button>
+            <input id="mediaFileInput" type="file" accept="video/*,image/*,.mp4,.m4v,.mov,.webm,.ogv,.mkv,.jpg,.jpeg,.png,.webp,.avif" multiple="" hidden="">
+            <input id="folderFileInput" type="file" accept="video/*,image/*" webkitdirectory="" directory="" multiple="" hidden="">
+          </div>
+          <form class="add-row" id="networkMediaForm" hidden="">
+            <label class="sr-only" for="networkUrlInput" data-i18n="app.networkUrlPlaceholder">https://example.com/video.mp4</label>
+            <input id="networkUrlInput" type="url" inputmode="url" autocomplete="off" data-i18n-placeholder="app.networkUrlPlaceholder" placeholder="https://example.com/video.mp4">
+            <button type="submit" class="btn btn-primary"><span data-i18n="app.addSource">Add source</span></button>
+          </form>
+        </div>
+        <div class="card">
+          <h3 data-i18n="app.playlistsTitle">Playlists</h3>
+          <form class="add-row" id="playlistForm">
+            <label class="sr-only" for="playlistNameInput" data-i18n="app.playlistPlaceholder">New playlist name</label>
+            <input id="playlistNameInput" type="text" maxlength="60" autocomplete="off" data-i18n-placeholder="app.playlistPlaceholder" placeholder="New playlist name">
+            <button type="submit" class="btn btn-ghost"><span data-i18n="app.createPlaylist">Create playlist</span></button>
+          </form>
+        </div>
+        <div class="card">
+          <div class="library-filters">
+            <label for="librarySearch" data-i18n="app.mediaSearch">Search library</label>
+            <input id="librarySearch" type="text" autocomplete="off" data-i18n-placeholder="app.mediaSearchPlaceholder" placeholder="Search by file name">
+            <label for="libraryFilter" data-i18n="app.libraryFilter">Show</label>
+            <select id="libraryFilter">
+              <option value="all" data-i18n="app.filterAll">All media</option>
+              <option value="favorites" data-i18n="app.filterFavorites">Favorites</option>
+              <option value="recent" data-i18n="app.filterRecent">Recently opened</option>
+              <option value="continue" data-i18n="app.filterContinue">Continue watching</option>
+            </select>
+            <label for="librarySort" data-i18n="app.librarySort">Sort by</label>
+            <select id="librarySort">
+              <option value="recent" data-i18n="app.sortRecent">Recently opened</option>
+              <option value="name" data-i18n="app.sortName">Name</option>
+              <option value="duration" data-i18n="app.sortDuration">Longest</option>
+              <option value="size" data-i18n="app.sortSize">Largest</option>
+            </select>
+            <label for="playlistFilter" data-i18n="app.playlistFilter">Playlist</label>
+            <select id="playlistFilter"><option value="" data-i18n="app.allPlaylists">All playlists</option></select>
+          </div>
+          <div class="media-list" id="libraryList"></div>
+          <p class="empty-note" id="libraryEmpty" hidden="" data-i18n="app.libraryEmpty">Your library is empty. Choose a local video or photo above to begin.</p>
+        </div>
+        <p class="card-note limitation-note" data-i18n="app.codecLimitNote">Playback depends on this browser and device’s hardware codecs. MP4/H.264 is a practical starting point; other formats may not play.</p>
+      </section>
+
+      <!-- LOCAL MEDIA PLAYER -->
+      <section class="screen" id="screen-player" data-screen="player" hidden="">
+        <h2 class="section-title" data-i18n="app.playerTitle">Local media player</h2>
+        <p class="section-sub" data-i18n="app.playerSub">Choose a projection and viewer mode. Nothing moves the camera automatically.</p>
+        <div class="card" id="playerEmpty">
+          <h3 data-i18n="app.playerEmptyTitle">Nothing selected yet</h3>
+          <p class="card-note" data-i18n="app.playerEmpty">Pick a video or photo from your local library to start playback.</p>
+          <button type="button" class="btn btn-primary" data-goto="library"><span data-i18n="app.openLibrary">Open library</span></button>
+        </div>
+        <div id="playerActive" hidden="">
+          <div class="card">
+            <div class="player-heading">
+              <div><h3 id="activeMediaTitle"></h3><p id="activeMediaMeta" class="card-note"></p></div>
+              <span class="media-badge" id="playerLayoutBadge"></span>
+            </div>
+            <div class="player-stage" id="playerStage">
+              <video id="workspaceVideo" playsinline="" preload="metadata" hidden="" data-i18n-aria-label="app.playerSurfaceLabel" aria-label="Local media playback surface"></video>
+              <img id="workspaceImage" alt="" hidden="">
+              <canvas id="projectionCanvas" hidden="" data-i18n-aria-label="app.projectionCanvasLabel" aria-label="Projected media viewer"></canvas>
+              <div class="player-caption" id="subtitleCaption" hidden=""></div>
+              <div class="player-vignette" aria-hidden="true"></div>
+            </div>
+            <p class="mini-status" id="playerStatus" role="status" aria-live="polite"></p>
+            <div class="player-controls">
+              <div class="control-row player-transport">
+                <button type="button" class="btn btn-ghost" id="skipBackBtn"><span data-i18n="app.skipBack">Back 10 seconds</span></button>
+                <button type="button" class="btn btn-primary" id="playerPlayBtn" disabled="" data-i18n="app.playerPlay">Play</button>
+                <button type="button" class="btn btn-ghost" id="skipForwardBtn"><span data-i18n="app.skipForward">Forward 10 seconds</span></button>
+                <button type="button" class="btn btn-ghost" id="playerFullscreenBtn"><span data-i18n="app.fullscreen">Full screen</span></button>
+                <button type="button" class="btn btn-ghost" id="playerCloseBtn"><span data-i18n="app.closePlayer">Close player</span></button>
+              </div>
+              <div class="seek-row">
+                <span id="currentTime">0:00</span>
+                <input id="seekSlider" type="range" min="0" max="1000" value="0" disabled="" data-i18n-aria-label="app.seekLabel" aria-label="Seek playback">
+                <span id="totalTime">0:00</span>
+              </div>
+              <div class="player-settings-grid">
+                <label for="mediaLayout" data-i18n="app.mediaLayout">Projection / layout</label>
+                <select id="mediaLayout">
+                  <option value="flat" data-i18n="app.layoutFlat">Flat</option>
+                  <option value="cinema" data-i18n="app.layoutCinema">Cinema screen</option>
+                  <option value="360" data-i18n="app.layout360">360° panorama</option>
+                  <option value="180" data-i18n="app.layout180">180° panorama</option>
+                  <option value="sbs" data-i18n="app.layoutSbs">Side-by-side</option>
+                  <option value="ou" data-i18n="app.layoutOu">Over-under</option>
+                  <option value="mono" data-i18n="app.layoutMono">Mono</option>
+                  <option value="fisheye" disabled="" data-i18n="app.layoutFisheyePlanned">Fisheye · planned</option>
+                </select>
+                <label for="playbackSpeed" data-i18n="app.playbackSpeed">Playback speed</label>
+                <select id="playbackSpeed">
+                  <option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected="">1×</option>
+                  <option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option>
+                </select>
+                <label for="playerVolume" data-i18n="app.volume">Volume</label>
+                <input id="playerVolume" type="range" min="0" max="1" step="0.05" value="1" data-i18n-aria-label="app.volume" aria-label="Volume">
+              </div>
+              <p class="mini-status" id="splitViewNote"></p>
+              <div class="control-row">
+                <label class="check-control"><input id="splitViewToggle" type="checkbox"><span data-i18n="app.splitView">Split-screen viewer</span></label>
+                <button type="button" class="btn btn-ghost" id="swapEyesBtn" aria-pressed="false" data-i18n="app.swapEyesOff">Swap eyes: off</button>
+                <button type="button" class="btn btn-ghost" id="recenterBtn"><span data-i18n="app.recenter">Recenter view</span></button>
+                <button type="button" class="btn btn-ghost" id="orientationBtn" aria-pressed="false" data-i18n="app.orientationOff">Motion look: off</button>
+                <button type="button" class="btn btn-ghost" id="subtitleBtn"><span data-i18n="app.loadSubtitles">Load subtitles</span></button>
+                <input id="subtitleFileInput" type="file" accept=".vtt,.srt,text/vtt,application/x-subrip" hidden="">
+              </div>
+              <label class="field-label" for="audioTrackSelect" data-i18n="app.audioTrack">Audio track</label>
+              <select id="audioTrackSelect" hidden=""></select>
+              <p class="card-note" id="audioTrackInfo"></p>
+            </div>
+          </div>
+          <p class="card-note comfort-note" data-i18n="app.comfortWarning">Use seated or standing in a safe place. Take breaks and stop if you feel dizzy, strained, or nauseated. Never use while walking or driving.</p>
+        </div>
+      </section>
+
+      <!-- VIEWER SETTINGS & DIAGNOSTICS -->
+      <section class="screen" id="screen-settings" data-screen="settings" hidden="">
+        <h2 class="section-title" data-i18n="app.settingsTitle">Viewer settings &amp; privacy</h2>
+        <p class="section-sub" data-i18n="app.settingsSub">Tune fit and comfort for your viewer. Values are personal starting points, not universal lens measurements.</p>
+        <div class="card">
+          <h3 data-i18n="app.profileTitle">Headset profile</h3>
+          <label class="field-label" for="profileNameInput" data-i18n="app.profileName">Profile name</label>
+          <input id="profileNameInput" type="text" maxlength="48" autocomplete="off" value="Default">
+          <div class="control-row profile-actions">
+            <button type="button" class="btn btn-primary" id="saveProfileBtn"><span data-i18n="app.profileSave">Save profile</span></button>
+            <select id="profileSelect" data-i18n-aria-label="app.profileSelectAria" aria-label="Saved viewer profiles"><option value="" data-i18n="app.profileChoose">Choose a saved profile</option></select>
+            <button type="button" class="btn btn-ghost" id="loadProfileBtn"><span data-i18n="app.profileLoad">Load</span></button>
+            <button type="button" class="btn btn-ghost" id="deleteProfileBtn"><span data-i18n="app.profileDelete">Delete</span></button>
+            <button type="button" class="btn btn-ghost" id="resetProfileBtn"><span data-i18n="app.profileReset">Reset defaults</span></button>
+          </div>
+          <div class="profile-grid">
+            <div class="slider-row"><label for="profileEyeSeparation"><span data-i18n="app.profileEyeSeparation">Eye separation</span><b data-profile-output="eyeSeparation">64 mm</b></label><input id="profileEyeSeparation" type="range" min="48" max="80" step="1" value="64" data-profile="eyeSeparation"></div>
+            <div class="slider-row"><label for="profileDistance"><span data-i18n="app.profileDistance">Screen distance</span><b data-profile-output="screenDistance">1.2 m</b></label><input id="profileDistance" type="range" min="0.4" max="3" step="0.1" value="1.2" data-profile="screenDistance"></div>
+            <div class="slider-row"><label for="profileScale"><span data-i18n="app.profileScale">Screen scale</span><b data-profile-output="screenScale">1</b></label><input id="profileScale" type="range" min="0.6" max="1.6" step="0.05" value="1" data-profile="screenScale"></div>
+            <div class="slider-row"><label for="profileFov"><span data-i18n="app.profileFov">Field of view</span><b data-profile-output="fov">90</b></label><input id="profileFov" type="range" min="55" max="115" step="1" value="90" data-profile="fov"></div>
+            <div class="slider-row"><label for="profileWarp"><span data-i18n="app.profileWarp">Lens warp</span><b data-profile-output="lensWarp">0.08</b></label><input id="profileWarp" type="range" min="0" max="0.3" step="0.01" value="0.08" data-profile="lensWarp"></div>
+            <div class="slider-row"><label for="profileBrightness"><span data-i18n="app.profileBrightness">Brightness</span><b data-profile-output="brightness">100%</b></label><input id="profileBrightness" type="range" min="50" max="150" step="1" value="100" data-profile="brightness"></div>
+            <div class="slider-row"><label for="profileVertical"><span data-i18n="app.profileVertical">Vertical offset</span><b data-profile-output="verticalOffset">0</b></label><input id="profileVertical" type="range" min="-100" max="100" step="1" value="0" data-profile="verticalOffset"></div>
+            <div class="slider-row"><label for="profileHorizontal"><span data-i18n="app.profileHorizontal">Horizontal offset</span><b data-profile-output="horizontalOffset">0</b></label><input id="profileHorizontal" type="range" min="-100" max="100" step="1" value="0" data-profile="horizontalOffset"></div>
+          </div>
+          <div class="settings-toggle-grid">
+            <label class="check-control"><input type="checkbox" data-profile="splitScreen"><span data-i18n="app.splitView">Split-screen viewer</span></label>
+            <label class="check-control"><input type="checkbox" data-profile="swapEyes"><span data-i18n="app.profileSwapEyes">Swap left and right eyes</span></label>
+            <label class="check-control"><input type="checkbox" data-profile="lyingMode"><span data-i18n="app.profileLying">Lying-down recenter</span></label>
+            <label class="check-control"><input type="checkbox" data-profile="reducedMotion"><span data-i18n="app.profileReducedMotion">Reduced motion</span></label>
+            <label class="check-control"><input type="checkbox" data-profile="vignette"><span data-i18n="app.profileVignette">Comfort vignette</span></label>
+            <label class="check-control"><input type="checkbox" data-profile="staticCinema"><span data-i18n="app.profileStaticCinema">Prefer static cinema</span></label>
+            <label class="check-control"><input type="checkbox" data-profile="deviceOrientation"><span data-i18n="app.profileOrientation">Allow motion-look button</span></label>
+            <label class="check-control"><input type="checkbox" data-profile="gamepadControls"><span data-i18n="app.profileGamepad">Enable gamepad playback shortcuts</span></label>
+          </div>
+          <label class="field-label" for="reminderMinutes" data-i18n="app.reminderLabel">Break reminder</label>
+          <select id="reminderMinutes" data-profile="reminderMinutes"><option value="10">10 min</option><option value="20">20 min</option><option value="30">30 min</option></select>
+          <div class="control-row">
+            <button type="button" class="btn btn-ghost" id="exportSettingsBtn"><span data-i18n="app.exportSettings">Export settings backup</span></button>
+            <label class="btn btn-ghost file-btn"><span data-i18n="app.importSettings">Import settings</span><input id="importSettingsInput" type="file" accept="application/json,.json" hidden=""></label>
+          </div>
+          <p class="mini-status" id="settingsStatus" role="status" aria-live="polite"></p>
+        </div>
+        <div class="card">
+          <h3 data-i18n="app.privacyTitle">Local-first privacy</h3>
+          <p class="card-note" data-i18n="app.privacyCopy">Sovereign VR Sandbox plays media stored on your device. Core playback does not upload files, require an account, or use mandatory analytics. Library details and settings stay local. A direct network URL is contacted only after you add and play it.</p>
+          <p class="card-note" data-i18n="app.limitationsCopy">Not every file or codec is supported. DRM restrictions cannot be bypassed, and normal video cannot be converted into real 360° or stereo depth. Respect content rights and take breaks.</p>
+          <button type="button" class="btn btn-ghost" id="clearLibraryBtn"><span data-i18n="app.clearLibrary">Clear local library metadata</span></button>
+        </div>
+        <div class="card">
+          <h3 data-i18n="app.diagnosticsTitle">Local diagnostics</h3>
+          <p class="card-note" data-i18n="app.diagnosticsNote">Exported diagnostics omit raw browser identifiers, file names, URLs, and location.</p>
+          <div class="control-row">
+            <button type="button" class="btn btn-primary" id="runDiagnosticsBtn"><span data-i18n="app.runDiagnostics">Run diagnostics</span></button>
+            <button type="button" class="btn btn-ghost" id="exportDiagnosticsBtn"><span data-i18n="app.exportDiagnostics">Export sanitized report</span></button>
+          </div>
+          <div class="diagnostic-list" id="diagnosticList" aria-live="polite"></div>
+        </div>
       </section>
 
       <!-- DEPLOY -->
@@ -293,12 +503,62 @@
           <div class="target-grid" id="targetChips"></div>
         </div>
       </section>
+
+      <!-- ANDROID / BROWSER OVERLAY -->
+      <section class="screen" id="screen-overlay" data-screen="overlay" hidden="">
+        <h2 class="section-title" data-i18n="app.overlayTitle">VR Overlay Engine</h2>
+        <p class="section-sub" data-i18n="app.overlaySub">Dual-eye WebGL, lens distortion, controller input and user-approved screen capture. Browser mode stays inside this page; system-wide Android overlay requires the native wrapper and explicit permission.</p>
+        <div class="control-row">
+          <button type="button" class="btn btn-primary" id="overlayEnterBtn" data-i18n="app.overlayEnter">Enter browser VR overlay</button>
+          <button type="button" class="btn btn-ghost" id="captureBtn" data-i18n="app.captureStart">Start screen capture</button>
+          <button type="button" class="btn btn-ghost" id="captureStopBtn" hidden="" data-i18n="app.captureStop">Stop capture</button>
+          <button type="button" class="btn btn-ghost" id="snapshotBtn" disabled="" data-i18n="app.snapshot">Save snapshot</button>
+        </div>
+        <p class="mini-status" id="overlayStatus" role="status" aria-live="polite"></p>
+        <div class="card">
+          <h3 data-i18n="app.viewfinderTitle">Screen-capture viewfinder</h3>
+          <p class="card-note" data-i18n="app.viewfinderNote">Capture starts only after you approve the browser prompt. Choose another tab, window or screen to avoid video feedback. Nothing is uploaded or recorded.</p>
+          <div class="capture-viewfinder" id="captureViewfinder" hidden="">
+            <video id="capturePreview" muted="" playsinline="" autoplay="" data-i18n-aria-label="app.capturePreviewLabel" aria-label="Screen capture preview"></video>
+            <span class="viewfinder-corner tl"></span><span class="viewfinder-corner tr"></span>
+            <span class="viewfinder-corner bl"></span><span class="viewfinder-corner br"></span>
+            <span class="capture-resolution" id="captureResolution">0 × 0</span>
+          </div>
+          <p class="empty-note" id="captureEmpty" data-i18n="app.captureEmpty">No capture active. The overlay will use its procedural stereo scene.</p>
+        </div>
+        <div class="card">
+          <h3 data-i18n="app.overlaySettingsTitle">Overlay settings</h3>
+          <div class="overlay-setting-row"><span data-i18n="app.overlayIpd">Interpupillary distance</span><div class="stepper"><button type="button" class="btn btn-ghost" id="overlayIpdDown" data-i18n-aria-label="app.ipdDecrease" aria-label="Decrease IPD">−</button><strong id="overlayIpdValue">64 mm</strong><button type="button" class="btn btn-ghost" id="overlayIpdUp" data-i18n-aria-label="app.ipdIncrease" aria-label="Increase IPD">+</button></div></div>
+          <div class="overlay-setting-row"><span data-i18n="app.overlayDistortion">Lens distortion</span><button type="button" class="btn btn-ghost" id="overlayDistortionBtn"></button></div>
+          <p class="card-note" data-i18n="app.overlayControlsHelp">Drag inside VR to look. Gamepad: A toggles panel, B changes distortion, Menu exits, D-pad or left stick adjusts IPD. Keyboard: B toggles panel and Escape exits.</p>
+        </div>
+        <div class="card">
+          <h3 data-i18n="app.browserChecksTitle">Browser verification</h3>
+          <p class="card-note" data-i18n="app.browserChecksNote">These checks test this browser only. “Native required” is an honest limitation, not a passing result.</p>
+          <button type="button" class="btn btn-primary" id="browserChecksBtn" data-i18n="app.runBrowserChecks">Run browser checks</button>
+          <div class="check-list" id="checkResults" aria-live="polite"></div>
+        </div>
+        <div class="card">
+          <h3 data-i18n="app.androidTitle">Android persistent mode — native wrapper</h3>
+          <p class="card-note" data-i18n="app.androidNote">A Kotlin foreground service, WebView and SYSTEM_ALERT_WINDOW scaffold is included. It must be built, installed and reviewed on a real device; this web preview cannot start it or draw over other apps.</p>
+          <pre class="arch-diagram" id="androidCommands"></pre>
+          <div class="control-row"><a class="btn btn-ghost" href="android/README.md" target="_blank" rel="noopener noreferrer" data-i18n="app.androidGuide">Open Android guide</a><a class="btn btn-ghost" href="verification/adb-verify.sh" download="" data-i18n="app.downloadAdb">Download ADB checks</a></div>
+        </div>
+      </section>
     </main>
 
-    <nav class="bottom-nav" aria-label="Primary">
+    <nav class="bottom-nav" data-i18n-aria-label="app.primaryNav" aria-label="Primary navigation">
       <button type="button" class="nav-item is-active" data-nav="home">
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="currentColor"></path></svg>
         <span data-i18n="app.home">Home</span>
+      </button>
+      <button type="button" class="nav-item" data-nav="library">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 5h16v14H4zM8 5v14m4-14v14m4-14v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path></svg>
+        <span data-i18n="app.libraryNav">Library</span>
+      </button>
+      <button type="button" class="nav-item" data-nav="player">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"></rect><path d="m10 9 5 3-5 3z" fill="currentColor"></path></svg>
+        <span data-i18n="app.playerNav">Player</span>
       </button>
       <button type="button" class="nav-item" data-nav="sandbox">
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"></circle><circle cx="12" cy="12" r="3" fill="currentColor"></circle></svg>
@@ -319,6 +579,14 @@
       <button type="button" class="nav-item" data-nav="vrscreen">
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="4" fill="none" stroke="currentColor" stroke-width="2"></rect><circle cx="8" cy="12" r="1.8" fill="currentColor"></circle><circle cx="16" cy="12" r="1.8" fill="currentColor"></circle></svg>
         <span data-i18n="app.vrScreen">VR Screen</span>
+      </button>
+      <button type="button" class="nav-item" data-nav="overlay">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"></rect><path d="M12 4v16M7 9h2m6 0h2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+        <span data-i18n="app.overlayNav">Overlay</span>
+      </button>
+      <button type="button" class="nav-item" data-nav="settings">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"></circle><path d="M19 13.5a7.4 7.4 0 0 0 0-3l2-1.5-2-3.5-2.4 1a7.5 7.5 0 0 0-2.6-1.5L13.5 2h-4L9 5a7.5 7.5 0 0 0-2.6 1.5L4 5.5 2 9l2 1.5a7.4 7.4 0 0 0 0 3L2 15l2 3.5 2.4-1A7.5 7.5 0 0 0 9 19l.5 3h4l.5-3a7.5 7.5 0 0 0 2.6-1.5l2.4 1L21 15z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"></path></svg>
+        <span data-i18n="app.settingsNav">Settings</span>
       </button>
     </nav>
   </div>
@@ -346,11 +614,46 @@
 
   <div id="toast" class="toast" hidden="" role="status"></div>
 
+  <div class="safety-dialog" id="vrSafetyDialog" hidden="" role="dialog" aria-modal="true" aria-labelledby="safetyTitle">
+    <div class="card safety-card">
+      <h2 id="safetyTitle" data-i18n="app.safetyTitle">Before using split-screen VR</h2>
+      <p class="card-note" data-i18n="app.safetyCopy">Use this seated or standing in a safe place, away from hazards. Take breaks and stop immediately if you feel dizzy, strained, or nauseated. Never use while walking or driving.</p>
+      <p class="card-note" data-i18n="app.safetyFitNote">Viewer values are adjustable starting points, not exact universal lens calibration. A compatible phone viewer is required.</p>
+      <div class="control-row">
+        <button type="button" class="btn btn-primary" id="safetyContinueBtn"><span data-i18n="app.safetyContinue">Continue to viewer settings</span></button>
+        <button type="button" class="btn btn-ghost" id="safetyCancelBtn"><span data-i18n="app.safetyCancel">Cancel</span></button>
+      </div>
+    </div>
+  </div>
+
   <div id="xrOverlay" class="xr-overlay" hidden="" role="dialog" aria-modal="true" data-i18n-aria-label="app.xrOverlayLabel" aria-label="Immersive VR viewer">
     <canvas id="xrCanvas"></canvas>
     <div class="xr-hud">
       <span id="xrStatus"></span>
       <button type="button" class="btn btn-primary" id="xrExitBtn" data-i18n="app.xrExit">Exit VR</button>
+    </div>
+  </div>
+
+  <!-- BROWSER VR OVERLAY -->
+  <div id="vrOverlay" class="vr-overlay" hidden="" role="dialog" aria-modal="true" data-i18n-aria-label="app.overlayDialogLabel" aria-label="Stereoscopic VR overlay">
+    <div class="vr-eyes" id="vrEyes">
+      <div class="vr-eye"><canvas id="vrEyeLeft" data-i18n-aria-label="app.leftEyeLabel" aria-label="Left eye view"></canvas></div>
+      <div class="vr-eye"><canvas id="vrEyeRight" data-i18n-aria-label="app.rightEyeLabel" aria-label="Right eye view"></canvas></div>
+      <video id="vrCaptureVideo" muted="" playsinline="" autoplay="" hidden="" aria-hidden="true"></video>
+      <div class="vr-divider" aria-hidden="true"></div>
+      <span class="vr-reticle left" aria-hidden="true"></span><span class="vr-reticle right" aria-hidden="true"></span>
+    </div>
+    <div class="vr-top-hud">
+      <div class="vr-status-group"><span id="vrOverlayStatus"></span><span id="vrFps"></span></div>
+      <button type="button" class="btn btn-primary vr-exit" id="vrExitBtn" data-i18n="app.xrExit">Exit VR</button>
+    </div>
+    <button type="button" class="btn btn-ghost vr-panel-toggle" id="vrPanelToggle" aria-expanded="false" aria-controls="vrTogglePanel" data-i18n="app.overlayPanel">Panel (A)</button>
+    <div class="vr-toggle-panel" id="vrTogglePanel" role="group" data-i18n-aria-label="app.overlaySettingsTitle" aria-label="Overlay settings" hidden="">
+      <button type="button" class="btn btn-ghost" id="vrIpdBtn"></button>
+      <button type="button" class="btn btn-ghost" id="vrDistortionBtn"></button>
+      <button type="button" class="btn btn-ghost toggle-btn" id="vrControllerBtn" aria-pressed="false"></button>
+      <button type="button" class="btn btn-ghost" id="vrSnapshotBtn" disabled="" data-i18n="app.snapshot">Save snapshot</button>
+      <span class="vr-controller-status" id="vrControllerStatus" role="status"></span>
     </div>
   </div>
 
