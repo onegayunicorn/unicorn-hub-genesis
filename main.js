@@ -1,5 +1,5 @@
 import { SensorNormalizer, SymbolicMapper, Sandbox, StereoRenderer, clamp01 } from './vr-engine.js';
-import { GamepadDriver, BluetoothDriver, BatteryDriver, GeolocationDriver, probeCapabilities } from './modules/device-sensors.js';
+import { GamepadDriver, BatteryDriver, GeolocationDriver, probeCapabilities } from './modules/device-sensors.js';
 import { initDeploy } from './deploy.js';
 import { initVrScreen } from './vr-screen.js';
 import { enterWebXR } from './webxr-viewer.js';
@@ -11,6 +11,7 @@ import { initLocalWorkspace } from './modules/local-workspace.js';
 import { initSceneRegistry } from './modules/scene-registry.js';
 import { initSandboxMotion } from './modules/sandbox-motion.js';
 import { initSandboxHardware } from './modules/sandbox-hardware.js';
+import { initGamePortal } from './modules/game-portal.js';
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 
@@ -49,7 +50,7 @@ function toast(message) {
   toastTimer = setTimeout(() => { element.hidden = true; }, 3600);
 }
 
-const SCREENS = ['home', 'library', 'player', 'sandbox', 'cardboard', 'watch', 'deploy', 'vrscreen', 'overlay', 'settings'];
+const SCREENS = ['home', 'library', 'player', 'sandbox', 'portal', 'cardboard', 'watch', 'deploy', 'vrscreen', 'overlay', 'settings'];
 let sandboxRunning = false;
 let sandboxRaf = null;
 let watch = null;
@@ -58,6 +59,7 @@ let workspace = null;
 let sandboxScene = 'calibration';
 let sandboxSeeded = false;
 let sandboxHardware = null;
+let gamePortal = null;
 
 function showScreen(name) {
   if (!SCREENS.includes(name)) return;
@@ -75,6 +77,7 @@ function showScreen(name) {
   if (name === 'sandbox') startSandbox(); else stopSandbox();
   motionController?.onScreenChange(name);
   sandboxHardware?.onScreenChange(name);
+  gamePortal?.onScreenChange(name);
   if (name !== 'watch') watch?.closePlayer();
   window.__vrScreen?.setActive(name === 'vrscreen');
   overlay?.setActive(name === 'overlay');
@@ -114,7 +117,6 @@ let motionController = null;
 let gamepadDriver = null;
 let batteryDriver = null;
 let geoDriver = null;
-let bleDriver = null;
 
 const ENV_DEFS = [
   { key: 'gravity', labelKey: 'app.gravity', fmt: (v) => v.toFixed(2) + ' m/s²', bar: (v) => (v - 2) / 7.81 },
@@ -130,6 +132,7 @@ const SENSOR_DEFS = [
   { key: 'battery', labelKey: 'app.sensorBattery', get: () => realSensors.battery, fmt: (s) => `${s.level}%${s.charging ? ' · ' + t('app.charging') : ''}` },
   { key: 'geo', labelKey: 'app.sensorGeo', get: () => realSensors.geo, fmt: (s) => `${s.latitude.toFixed(4)}, ${s.longitude.toFixed(4)}` },
   { key: 'ble', labelKey: 'app.sensorBle', get: () => realSensors.ble, fmt: (s) => s.text ?? (s.number !== null ? String(s.number) : '—') },
+  { key: 'ring', labelKey: 'app.ringGesture', get: () => gamePortal?.ringSample, fmt: (s) => s.gesture ? `${s.gesture}${typeof s.ax === 'number' ? ` · ${s.ax.toFixed(2)}, ${s.ay.toFixed(2)}, ${s.az.toFixed(2)}` : ''}` : '—' },
 ];
 
 function renderSandboxControls() {
@@ -243,23 +246,32 @@ function startSandbox() {
     const dt = Math.min(0.05, (timestamp - lastTs) / 1000 || 0.016);
     lastTs = timestamp;
     const seconds = timestamp / 1000;
-    // Real input only: live tilt steering, gamepad axis, or keyboard fallback.
-    // Physics is driven directly by the steering value; nothing is synthesized.
+    // Real input only: live tilt steering, gamepad axis, keyboard fallback,
+    // or smart ring gesture. Whichever is actively providing input wins.
     const tiltValue = deviceMotion.active ? deviceMotion.x : 0;
-    const gamepadValue = realSensors.gamepad?.steering ?? 0;
+    const gamepadValue = Math.abs(realSensors.gamepad?.steering ?? 0) > 0.02 ? realSensors.gamepad.steering : 0;
     const keyboardValue = motionController?.mode === 'keyboard' ? (motionController.value ?? 0) : 0;
-    const steer = deviceMotion.active ? tiltValue : (realSensors.gamepad ? gamepadValue : keyboardValue);
+    const ringSample = gamePortal?.ringSample;
+    const ringGesture = ringSample?.gesture || null;
+    const ringSteer = ringGesture === 'swipe_right' || ringGesture === 'rotate_right' ? 0.75
+      : ringGesture === 'swipe_left' || ringGesture === 'rotate_left' ? -0.75
+      : 0;
+    const steer = tiltValue || gamepadValue || keyboardValue || ringSteer;
+    const activeSource = tiltValue ? 'tilt' : gamepadValue ? 'gamepad' : keyboardValue ? 'keyboard' : ringSteer ? 'ring' : 'none';
     const raw = {
       tilt: clamp01((tiltValue + 1) / 2),
       gamepad: clamp01((gamepadValue + 1) / 2),
       keyboard: clamp01((keyboardValue + 1) / 2),
     };
     lastRaw = raw;
-    // Direct mapping: steering -> wind, tilt magnitude -> gravity, gamepad -> drag.
+    // Tilt/sideways steering becomes real horizontal acceleration so the
+    // spheres roll left or right and their rotation follows their travel.
     env = {
-      gravity: 2 + (1 - Math.abs(steer)) * 7.81,
+      gravity: 2 + (1 - Math.abs(steer)) * 7.81 + (ringGesture === 'up' ? 1.2 : ringGesture === 'down' ? -1.2 : 0),
       drag: 0.05 + clamp01(Math.abs(gamepadValue)) * 0.25,
       wind: steer * 0.5,
+      tiltForce: steer * 1.6,
+      source: activeSource,
       glow: 1,
       fog: 0,
       pulse: 0,
@@ -425,6 +437,14 @@ async function boot() {
     toast,
     onSample: (sample) => { realSensors.ble = sample; },
   });
+  gamePortal = initGamePortal({
+    store,
+    toast,
+    t,
+    showScreen,
+    launchStereo,
+    openGame: (game) => window.__openPortalGame?.(game) ?? toast(t('app.pushFailedToast')),
+  });
   renderCardboard();
   bindControls();
   motionController = await initSandboxMotion({
@@ -434,10 +454,13 @@ async function boot() {
     onSteer: (value) => {
       const arrow = $('#steeringArrow');
       const readout = $('#steeringValue');
+      const knob = $('#tiltKnob');
+      const enabled = motionController?.enabled ?? false;
       if (arrow) arrow.style.transform = `rotate(${value * 45}deg)`;
-      if (readout) readout.textContent = value.toFixed(2);
-      deviceMotion.active = motionController?.active ?? false;
-      deviceMotion.x = value;
+      if (readout) readout.textContent = enabled ? value.toFixed(2) : '0.00';
+      if (knob) knob.style.left = (enabled ? 50 + value * 46 : 50).toFixed(1) + '%';
+      deviceMotion.active = enabled && motionController.mode !== 'keyboard';
+      deviceMotion.x = enabled ? value : 0;
       deviceMotion.y = 0;
     },
     onSample: (sample) => { realSensors.tilt = sample; },
@@ -462,11 +485,6 @@ async function boot() {
     },
   });
   geoDriver.start();
-  bleDriver = new BluetoothDriver({
-    onSample: (sample) => { realSensors.ble = sample; },
-    onStatus: () => {},
-  });
-  window.__sandboxBle = bleDriver;
   window.__sandboxCaps = probeCapabilities();
   const refreshSandboxLifecycle = () => {
     if (document.hidden) {
@@ -485,13 +503,14 @@ async function boot() {
     gamepadDriver?.stop();
     batteryDriver?.stop();
     geoDriver?.stop();
-    bleDriver?.disconnect();
+    sandboxHardware?.refresh();
   });
   window.addEventListener('pageshow', refreshSandboxLifecycle);
   bindStereoInput();
   renderHome({ showScreen, tryWebXR, launchStereo, t });
   watch = initWatch({ store, toast, t });
   initDeploy({ store, toast, t });
+  await gamePortal.init();
   window.__vrScreen = initVrScreen({ toast, t });
   overlay = initOverlay({ toast, t });
   workspace = await initLocalWorkspace({ store, t, toast, showScreen });
