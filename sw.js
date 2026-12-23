@@ -1,10 +1,15 @@
 /* Sovereign VR Sandbox — offline app shell. */
-const CACHE = 'sovereign-vr-v3';
+const CACHE = 'sovereign-vr-v5';
 const ASSETS = [
   './', 'index.html', 'styles.css', 'main.js', 'i18n.js',
   'vr-engine.js', 'vr-screen.js', 'deploy.js', 'webxr-viewer.js',
   'home-content.js', 'watch.js', 'manifest.webmanifest', 'icon.svg',
-  'locales/en.json',
+  'locales/en.json', 'overlay-controller.js', 'overlay-renderer.js',
+  'controller-map.js', 'verification/browser-checks.js',
+  'modules/media-formats.js', 'modules/projection.js', 'modules/headset-profile.js',
+  'modules/comfort.js', 'modules/scene-registry.js', 'modules/library.js',
+  'modules/player.js', 'modules/settings.js', 'modules/local-workspace.js',
+  'verification/README.md', 'android/README.md',
 ];
 
 self.addEventListener('install', (event) => {
@@ -51,6 +56,8 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   // Never intercept tokens, API calls, or other non-app paths.
   if (url.pathname.includes('/api/') || url.pathname.includes('/contents/')) return;
+  // Deployment explicitly fetches no-store so it never uploads a stale cached file.
+  if (request.cache === 'no-store') return;
   const isDocument = request.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('.html');
   event.respondWith(isDocument ? networkFirst(request) : staleWhileRevalidate(request));
 });
