@@ -76,6 +76,24 @@ export class SteeringController {
   /** @returns {boolean} Whether steering is active and not lifecycle-paused. */
   get active() { return this._active && this._pauseReasons.size === 0; }
 
+  /** @returns {number} Current steering sensitivity multiplier. */
+  get sensitivity() {
+    return Number.isFinite(this._options.sensitivity) ? this._options.sensitivity : 1;
+  }
+
+  /**
+   * Update the multiplier immediately without restarting sensors or permissions.
+   * @param {number|string} value Sensitivity multiplier clamped to 0–5.
+   * @returns {number} Applied multiplier.
+   */
+  setSensitivity(value) {
+    const parsed = Number(value);
+    if (!Number.isFinite(parsed)) return this.sensitivity;
+    const sensitivity = clamp(parsed, 0, 5);
+    this._options = { ...this._options, sensitivity };
+    return sensitivity;
+  }
+
   /**
    * Register or replace the steering callback. It can be set before or after init.
    * @param {((value:number)=>void)|null} callback Receives values in [-1, 1].
@@ -100,7 +118,7 @@ export class SteeringController {
     if (this._pendingInit) return this._pendingInit;
     this._resetForInit();
     this._options = {
-      sensitivity: Number.isFinite(options.sensitivity) ? Math.max(0, options.sensitivity) : 1,
+      sensitivity: Number.isFinite(options.sensitivity) ? clamp(options.sensitivity, 0, 5) : 1,
       axis: options.axis === 'y' ? 'y' : 'x',
       deadzone: Number.isFinite(options.deadzone) ? clamp(options.deadzone, 0, 0.95) : 0.04,
       smoothing: Number.isFinite(options.smoothing) ? clamp(options.smoothing, 0.05, 1) : 0.25,
@@ -534,6 +552,8 @@ export class SandboxMotionController {
   get active() { return this._enabled && this._screenActive && this._steering.active; }
   get mode() { return this._steering.mode; }
   get value() { return this._steering.value; }
+  get sensitivity() { return this._steering.sensitivity; }
+  setSensitivity(value) { return this._steering.setSensitivity(value); }
 
   /** Toggle sensing from a button click; permission prompts stay in the gesture. */
   async toggle(options = {}) {
@@ -597,12 +617,30 @@ export class SandboxMotionController {
   }
 }
 
-/** Bind the localized Sandbox motion toggle and return its controller. */
-export function initSandboxMotion({ t, toast, onSteer } = {}) {
+/** Bind the localized Sandbox motion control and return its controller. */
+export async function initSandboxMotion({ t, toast, onSteer, store } = {}) {
   const translate = typeof t === 'function' ? t : (key) => key;
+  const minSensitivity = 0.25;
+  const maxSensitivity = 2.5;
+  const sensitivityStep = 0.05;
+  const defaultSensitivity = 1.1;
+  const normalizeSensitivity = (value) => {
+    const parsed = Number(value);
+    if (!Number.isFinite(parsed)) return defaultSensitivity;
+    const bounded = clamp(parsed, minSensitivity, maxSensitivity);
+    return Number((minSensitivity + Math.round((bounded - minSensitivity) / sensitivityStep) * sensitivityStep).toFixed(2));
+  };
+  let sensitivity = defaultSensitivity;
+  try {
+    const saved = await store?.get?.('sandboxMotionSensitivity');
+    if (saved !== null && saved !== undefined && String(saved).trim() !== '') sensitivity = normalizeSensitivity(saved);
+  } catch { /* use the safe default */ }
+
   const button = document.querySelector('#motionBtn');
   const label = document.querySelector('#motionBtnLabel');
   const statusElement = document.querySelector('#motionStatus');
+  const sensitivityInput = document.querySelector('#motionSensitivity');
+  const sensitivityOutput = document.querySelector('#motionSensitivityValue');
   let controller;
 
   const renderStatus = ({ state = 'idle', text = '' } = {}) => {
@@ -619,6 +657,25 @@ export function initSandboxMotion({ t, toast, onSteer } = {}) {
   };
 
   controller = new SandboxMotionController({ t: translate, onSteer, onStatus: renderStatus });
+  const syncSensitivity = (value) => {
+    sensitivity = controller.setSensitivity(normalizeSensitivity(value));
+    if (sensitivityInput) {
+      sensitivityInput.value = sensitivity.toFixed(2);
+      sensitivityInput.setAttribute('aria-valuetext', `${sensitivity.toFixed(2)}×`);
+    }
+    if (sensitivityOutput) sensitivityOutput.textContent = `${sensitivity.toFixed(2)}×`;
+  };
+  syncSensitivity(sensitivity);
+  sensitivityInput?.addEventListener('input', () => syncSensitivity(sensitivityInput.value));
+  sensitivityInput?.addEventListener('change', async () => {
+    try {
+      if (!store?.set) return;
+      const saved = await store.set('sandboxMotionSensitivity', String(sensitivity));
+      if (saved === false) toast?.(translate('app.motionSensitivitySaveFailed'));
+    } catch {
+      toast?.(translate('app.motionSensitivitySaveFailed'));
+    }
+  });
   renderStatus({ state: 'idle', text: translate('app.motionIdle') });
 
   button?.addEventListener('click', async (event) => {
@@ -626,7 +683,7 @@ export function initSandboxMotion({ t, toast, onSteer } = {}) {
     if (control.disabled) return;
     control.disabled = true;
     try {
-      await controller.toggle({ sensitivity: 1.1, axis: 'x', deadzone: 0.04, smoothing: 0.25 });
+      await controller.toggle({ sensitivity, axis: 'x', deadzone: 0.04, smoothing: 0.25 });
     } catch {
       toast?.(translate('app.motionUnavailable'));
     } finally {
