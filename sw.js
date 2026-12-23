@@ -1,15 +1,9 @@
-/* Sovereign VR Sandbox — service worker (cache-first app shell) */
-const CACHE = 'sovereign-vr-v2';
+/* Sovereign VR Sandbox — offline app shell. */
+const CACHE = 'sovereign-vr-v3';
 const ASSETS = [
-  './',
-  'index.html',
-  'styles.css',
-  'main.js',
-  'vr-engine.js',
-  'vr-screen.js',
-  'deploy.js',
-  'manifest.webmanifest',
-  'icon.svg',
+  './', 'index.html', 'styles.css', 'main.js', 'i18n.js',
+  'vr-engine.js', 'vr-screen.js', 'deploy.js', 'webxr-viewer.js',
+  'home-content.js', 'watch.js', 'manifest.webmanifest', 'icon.svg',
   'locales/en.json',
 ];
 
@@ -18,36 +12,45 @@ self.addEventListener('install', (event) => {
     caches.open(CACHE)
       .then((cache) => cache.addAll(ASSETS))
       .then(() => self.skipWaiting())
-      .catch(() => {})
   );
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((key) => key.startsWith('sovereign-vr-') && key !== CACHE).map((key) => caches.delete(key))))
       .then(() => self.clients.claim())
   );
 });
+
+async function networkFirst(request) {
+  const cache = await caches.open(CACHE);
+  try {
+    const response = await fetch(request);
+    if (response.ok && response.type === 'basic') await cache.put(request, response.clone());
+    return response;
+  } catch {
+    return (await cache.match(request)) || (await cache.match('index.html')) || Response.error();
+  }
+}
+
+async function staleWhileRevalidate(request) {
+  const cache = await caches.open(CACHE);
+  const cached = await cache.match(request);
+  const network = fetch(request).then((response) => {
+    if (response.ok && response.type === 'basic') void cache.put(request, response.clone());
+    return response;
+  }).catch(() => null);
+  return cached || (await network) || Response.error();
+}
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  // Never cache API calls or cross-origin video embeds
   if (url.origin !== self.location.origin) return;
-  event.respondWith(
-    caches.match(request).then((cached) => {
-      const network = fetch(request)
-        .then((response) => {
-          if (response && response.status === 200) {
-            const clone = response.clone();
-            caches.open(CACHE).then((cache) => cache.put(request, clone));
-          }
-          return response;
-        })
-        .catch(() => cached);
-      return cached || network;
-    })
-  );
+  // Never intercept tokens, API calls, or other non-app paths.
+  if (url.pathname.includes('/api/') || url.pathname.includes('/contents/')) return;
+  const isDocument = request.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('.html');
+  event.respondWith(isDocument ? networkFirst(request) : staleWhileRevalidate(request));
 });
