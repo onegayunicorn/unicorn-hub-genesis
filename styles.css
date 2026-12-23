@@ -144,6 +144,12 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--cyan); outl
 .canvas-hud { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; pointer-events: none; }
 .canvas-hud span { font-family: ui-monospace, monospace; font-size: 11px; font-weight: 700; background: rgba(0,0,0,.55); border: 1px solid var(--border); padding: 5px 10px; border-radius: 999px; color: #a5f3fc; }
 .env-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 16px; }
+.steering-widget { display: flex; align-items: center; gap: 12px; width: fit-content; margin: 0 0 12px; padding: 10px 14px; color: var(--cyan); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.steering-arrow { display: block; width: 38px; height: 38px; flex: none; transform-origin: center; transition: transform 90ms linear; }
+.steering-copy { display: grid; gap: 3px; }
+.steering-copy span { color: var(--muted); font-size: 12px; }
+.steering-copy output { color: var(--text); font-size: 17px; font-variant-numeric: tabular-nums; font-weight: 800; }
+@media (prefers-reduced-motion: reduce) { .steering-arrow { transition: none; } }
 .env-chip { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 11px 12px; }
 .env-chip .env-label { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 700; }
 .env-chip .env-value { font-size: 18px; font-weight: 800; margin-top: 3px; font-variant-numeric: tabular-nums; }
