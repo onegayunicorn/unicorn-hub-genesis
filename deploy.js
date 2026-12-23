@@ -8,7 +8,7 @@ const APP_FILES = [
   'overlay-controller.js', 'overlay-renderer.js', 'controller-map.js',
   'modules/media-formats.js', 'modules/projection.js', 'modules/headset-profile.js',
   'modules/comfort.js', 'modules/scene-registry.js', 'modules/library.js',
-  'modules/player.js', 'modules/sandbox-motion.js', 'modules/settings.js', 'modules/local-workspace.js',
+  'modules/player.js', 'modules/sandbox-motion.js', 'modules/sandbox-hardware.js', 'modules/settings.js', 'modules/local-workspace.js',
   'verification/browser-checks.js', 'verification/adb-verify.sh', 'verification/README.md',
   'android/README.md', 'android/settings.gradle', 'android/build.gradle', 'android/gradle.properties',
   'android/gradle/wrapper/gradle-wrapper.properties', 'android/app/build.gradle', 'android/app/proguard-rules.pro',
