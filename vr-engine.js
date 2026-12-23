@@ -144,26 +144,50 @@ export class Sandbox {
   render(ctx, env, tSec) {
     const { w, h } = this;
     ctx.clearRect(0, 0, w, h);
-    // background gradient shifts with temperature (symbolic color)
-    const warm = env.temp;
+    // Built-in scene palettes stay lightweight and work without a 3D engine.
+    const scene = ['cinema', 'panorama'].includes(env.scene) ? env.scene : 'calibration';
+    const warm = scene === 'cinema' ? 0.02 : scene === 'panorama' ? 0.14 : env.temp;
     const grad = ctx.createLinearGradient(0, 0, w, h);
     grad.addColorStop(0, `rgb(${Math.round(10 + warm * 60)},${Math.round(6 + warm * 10)},${Math.round(28 - warm * 12)})`);
     grad.addColorStop(1, '#07030f');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
-    // fog overlay (calmness -> fog)
-    if (env.fog > 0.05) {
-      ctx.fillStyle = `rgba(180,170,255,${(env.fog * 0.14).toFixed(3)})`;
+    // Fog remains symbolic in calibration; other built-ins use stable ambience.
+    const sceneFog = scene === 'cinema' ? 0 : scene === 'panorama' ? Math.max(env.fog, 0.16) : env.fog;
+    if (sceneFog > 0.05) {
+      ctx.fillStyle = `rgba(180,170,255,${(sceneFog * 0.14).toFixed(3)})`;
       ctx.fillRect(0, 0, w, h);
     }
-    // grid
-    ctx.strokeStyle = 'rgba(139,92,246,0.16)';
-    ctx.lineWidth = 1;
-    const step = 45;
-    ctx.beginPath();
-    for (let x = step; x < w; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
-    for (let y = step; y < h; y += step) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
-    ctx.stroke();
+    if (scene === 'calibration') {
+      ctx.strokeStyle = 'rgba(139,92,246,0.16)';
+      ctx.lineWidth = 1;
+      const step = 45;
+      ctx.beginPath();
+      for (let x = step; x < w; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
+      for (let y = step; y < h; y += step) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
+      ctx.stroke();
+    } else if (scene === 'cinema') {
+      ctx.fillStyle = 'rgba(0,0,0,0.25)';
+      ctx.fillRect(0, h * 0.84, w, h * 0.16);
+      ctx.strokeStyle = 'rgba(0,245,255,0.28)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(w * 0.2, h * 0.15, w * 0.6, h * 0.52);
+      ctx.fillStyle = 'rgba(0,245,255,0.045)';
+      ctx.fillRect(w * 0.2, h * 0.15, w * 0.6, h * 0.52);
+    } else {
+      ctx.fillStyle = 'rgba(0,245,255,0.08)';
+      ctx.fillRect(0, h * 0.58, w, h * 0.42);
+      ctx.fillStyle = 'rgba(251,207,232,0.32)';
+      ctx.beginPath();
+      ctx.arc(w * 0.78, h * 0.22, Math.min(w, h) * 0.055, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0,245,255,0.35)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.62);
+      ctx.quadraticCurveTo(w * 0.48, h * 0.5, w, h * 0.63);
+      ctx.stroke();
+    }
     // bodies with glow (heart rate -> glow)
     const pulse = 1 + Math.sin(tSec * (2 + env.pulse * 6)) * 0.12 * env.pulse;
     for (const b of this.bodies) {
