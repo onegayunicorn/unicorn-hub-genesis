@@ -2,13 +2,13 @@
 // hosting references and bounded, sandboxed game imports.
 
 const APP_FILES = [
-  'index.html', 'styles.css', 'main.js', 'vr-engine.js', 'vr-screen.js',
+  'index.html', 'styles.css', 'main.js', 'steering-controller.js', 'vr-engine.js', 'vr-screen.js',
   'deploy.js', 'webxr-viewer.js', 'home-content.js', 'watch.js', 'i18n.js',
   'manifest.webmanifest', 'icon.svg', 'sw.js', 'locales/en.json',
   'overlay-controller.js', 'overlay-renderer.js', 'controller-map.js',
   'modules/media-formats.js', 'modules/projection.js', 'modules/headset-profile.js',
   'modules/comfort.js', 'modules/scene-registry.js', 'modules/library.js',
-  'modules/player.js', 'modules/settings.js', 'modules/local-workspace.js',
+  'modules/player.js', 'modules/sandbox-motion.js', 'modules/settings.js', 'modules/local-workspace.js',
   'verification/browser-checks.js', 'verification/adb-verify.sh', 'verification/README.md',
   'android/README.md', 'android/settings.gradle', 'android/build.gradle', 'android/gradle.properties',
   'android/gradle/wrapper/gradle-wrapper.properties', 'android/app/build.gradle', 'android/app/proguard-rules.pro',
