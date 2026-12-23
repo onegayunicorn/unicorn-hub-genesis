@@ -17,10 +17,10 @@
         </span>
         <div>
           <p class="eyebrow" data-i18n="app.title">Sovereign VR Sandbox</p>
-          <p class="topbar-sub" data-i18n="app.subtitle">Neural-linked VR in your browser — physics, biometrics, Cardboard, 360° video and one-tap GitHub Pages hosting.</p>
+          <p class="topbar-sub" data-i18n="app.subtitle">Browser-based VR demos: canvas physics, simulated biometrics, Cardboard stereo, 360° video and GitHub Pages publishing.</p>
         </div>
       </div>
-      <span class="live-pill"><span class="live-dot"></span><span data-i18n="app.liveDemo">Live Sandbox</span></span>
+      <span class="live-pill"><span class="live-dot"></span><span data-i18n="app.liveDemo">Interactive demo</span></span>
     </header>
 
     <main id="main">
@@ -28,27 +28,27 @@
       <section class="screen" id="screen-home" data-screen="home">
         <div class="hero">
           <h1 data-i18n="app.title">Sovereign VR Sandbox</h1>
-          <p class="hero-sub" data-i18n="app.subtitle">Neural-linked VR in your browser — physics, biometrics, Cardboard, 360° video and one-tap GitHub Pages hosting.</p>
+          <p class="hero-sub" data-i18n="app.subtitle">Browser-based VR demos: canvas physics, simulated biometrics, Cardboard stereo, 360° video and GitHub Pages publishing.</p>
           <div class="hero-actions">
             <button type="button" class="btn btn-primary" id="homeEnterVrBtn"><span data-i18n="app.enterVR">Enter VR Mode</span></button>
             <button type="button" class="btn btn-ghost" data-goto="sandbox"><span data-i18n="app.sandbox">Sandbox</span></button>
           </div>
           <div class="stats-row" id="statsRow">
-            <div class="stat-chip"><strong>Rapier 3D</strong><span data-i18n="app.statsPhysics">Rapier 3D physics</span></div>
-            <div class="stat-chip"><strong>8</strong><span data-i18n="app.statsSensors">8 biometric signals</span></div>
-            <div class="stat-chip"><strong>12</strong><span data-i18n="app.statsEnv">12 environment params</span></div>
-            <div class="stat-chip"><strong>WS</strong><span data-i18n="app.statsNetwork">WebSocket portal</span></div>
+            <div class="stat-chip"><strong>2D</strong><span data-i18n="app.statsPhysics">Canvas physics simulation</span></div>
+            <div class="stat-chip"><strong>6</strong><span data-i18n="app.statsSensors">6 displayed sensor signals</span></div>
+            <div class="stat-chip"><strong>8</strong><span data-i18n="app.statsEnv">8 mapped environment params</span></div>
+            <div class="stat-chip"><strong>DEMO</strong><span data-i18n="app.statsNetwork">Simulated network portal</span></div>
           </div>
         </div>
 
         <h2 class="section-title" data-i18n="app.vrTypes">Choose your VR type</h2>
-        <p class="section-sub" data-i18n="app.vrTypesSub">Every major web VR format, ready to launch. No app store, no install.</p>
+        <p class="section-sub" data-i18n="app.vrTypesSub">Launch working demos or explore clearly marked design references. No app store or install needed for the demos.</p>
         <div class="vr-grid" id="vrTypeGrid"></div>
 
-        <h2 class="section-title" data-i18n="app.archTitle">Three-layer architecture</h2>
+        <h2 class="section-title" data-i18n="app.archTitle">Three-layer demo architecture</h2>
         <div class="layer-flow" id="layerFlow"></div>
 
-        <h2 class="section-title" data-i18n="app.packagesTitle">Web VR software &amp; packages</h2>
+        <h2 class="section-title" data-i18n="app.packagesTitle">Web VR software &amp; packages — references</h2>
         <div class="pkg-list" id="packageList"></div>
 
         <h2 class="section-title" data-i18n="app.quickStart">Quick start</h2>
@@ -58,10 +58,10 @@
       <!-- SANDBOX -->
       <section class="screen" id="screen-sandbox" data-screen="sandbox" hidden="">
         <h2 class="section-title" data-i18n="app.sandboxTitle">Virtual Sandbox</h2>
-        <p class="section-sub" data-i18n="app.sandboxSub">Balls obey gravity, drag and glow mapped live from your simulated biometrics — the Symbolic Layer in action.</p>
+        <p class="section-sub" data-i18n="app.sandboxSub">A local 2D canvas demo with simulated biometrics. Rapier, Three.js and hardware sensors are not connected.</p>
 
         <div class="canvas-wrap">
-          <canvas id="sandboxCanvas" width="900" height="520" aria-label="VR physics sandbox"></canvas>
+          <canvas id="sandboxCanvas" width="900" height="520" data-i18n-aria-label="app.sandboxCanvasLabel" aria-label="Interactive 2D physics sandbox"></canvas>
           <div class="canvas-hud">
             <span id="hudFps">60 FPS</span>
             <span id="hudBodies">0 orbs</span>
@@ -78,21 +78,21 @@
         <div class="env-grid" id="envGrid"></div>
 
         <div class="card">
-          <h3 data-i18n="app.sensorsTitle">Simulated biometrics — MotoG35 pipeline</h3>
+          <h3 data-i18n="app.sensorsTitle">Simulated biometrics — MotoG35-style pipeline</h3>
           <div class="sensor-grid" id="sensorGrid"></div>
         </div>
 
         <div class="card">
           <h3 data-i18n="app.oscTitle">Virtual oscillators</h3>
-          <p class="card-note" data-i18n="app.oscSub">EEG bands rendered as live waveforms. Drag the sliders and watch the environment breathe.</p>
-          <canvas id="oscCanvas" width="900" height="180" aria-label="Oscilloscope"></canvas>
+          <p class="card-note" data-i18n="app.oscSub">Simulated EEG bands rendered as live waveforms. Drag the sliders and watch the environment respond.</p>
+          <canvas id="oscCanvas" width="900" height="180" data-i18n-aria-label="app.oscCanvasLabel" aria-label="Simulated EEG oscillator waveforms"></canvas>
           <div class="slider-grid" id="sliderGrid"></div>
         </div>
 
         <div class="card">
-          <h3 data-i18n="app.bleTitle">BLE controllers &amp; motion</h3>
-          <p class="card-note" data-i18n="app.bleNote">Web Bluetooth works in Chrome on Android/Windows. On iPhone Safari, use device motion instead.</p>
-          <button type="button" class="btn btn-ghost" id="bleBtn"><span data-i18n="app.bleConnect">Connect Bluetooth controller</span></button>
+          <h3 data-i18n="app.bleTitle">BLE device connection &amp; motion</h3>
+          <p class="card-note" data-i18n="app.bleNote">Connects to a nearby BLE device only. Sensor characteristics and controller input are not implemented.</p>
+          <button type="button" class="btn btn-ghost" id="bleBtn"><span data-i18n="app.bleConnect">Connect Bluetooth device</span></button>
           <p class="mini-status" id="bleStatus"></p>
           <h4 data-i18n="app.capTitle">Device capabilities</h4>
           <div class="cap-list" id="capList"></div>
@@ -102,7 +102,7 @@
       <!-- CARDBOARD -->
       <section class="screen" id="screen-cardboard" data-screen="cardboard" hidden="">
         <h2 class="section-title" data-i18n="app.cardboardTitle">Sovereign VR — Cardboard cut-out</h2>
-        <p class="section-sub" data-i18n="app.cardboardSub">Build your own viewer from a cereal box. Print the net, fold, add two lenses, slide your phone in.</p>
+        <p class="section-sub" data-i18n="app.cardboardSub">Build a basic viewer from cardboard. Print the reference template, fold, add two lenses, then slide your phone in.</p>
 
         <div class="cardboard-preview">
           <svg viewBox="0 0 640 360" class="cardboard-svg" role="img" aria-label="Cardboard VR viewer template">
@@ -122,14 +122,14 @@
           <button type="button" class="btn btn-primary" id="printBtn"><span data-i18n="app.printNet">Print template</span></button>
           <button type="button" class="btn btn-ghost" id="stereoBtn"><span data-i18n="app.stereoLaunch">Launch stereo viewer</span></button>
         </div>
-        <p class="card-note" data-i18n="app.stereoHint">Full-screen stereo. Put your phone in the Cardboard viewer and look around — drag to look if you have no gyro.</p>
+        <p class="card-note" data-i18n="app.stereoHint">Full-screen stereo demo. Put your phone in the viewer and look around — drag to look if you have no gyro.</p>
 
         <div class="card">
           <h3 data-i18n="app.stepsTitle">Build steps</h3>
           <ol class="steps-list" id="cardboardSteps"></ol>
         </div>
         <div class="card">
-          <h3 data-i18n="app.dimsTitle">Cut dimensions (mm)</h3>
+          <h3 data-i18n="app.dimsTitle">Reference dimensions (mm)</h3>
           <div class="dim-table" id="dimTable"></div>
         </div>
       </section>
@@ -137,7 +137,7 @@
       <!-- WATCH -->
       <section class="screen" id="screen-watch" data-screen="watch" hidden="">
         <h2 class="section-title" data-i18n="app.watchTitle">Watch 360° &amp; VR180 on YouTube</h2>
-        <p class="section-sub" data-i18n="app.watchSub">Tap a title to play in-app, open in YouTube for full Cardboard mode, or paste any YouTube link below.</p>
+        <p class="section-sub" data-i18n="app.watchSub">Play verified NASA 360° videos in-app, open YouTube for headset/Cardboard mode, or paste a valid YouTube link.</p>
 
         <div class="card player-card" id="playerCard" hidden="">
           <div class="player-frame">
@@ -163,7 +163,7 @@
       <!-- DEPLOY -->
       <section class="screen" id="screen-deploy" data-screen="deploy" hidden="">
         <h2 class="section-title" data-i18n="app.deployTitle">Host this app — GitHub Pages</h2>
-        <p class="section-sub" data-i18n="app.deploySub">Sign in with a GitHub token, push these files to unicorn-hub-genesis, then publish to GitHub Pages in one tap.</p>
+        <p class="section-sub" data-i18n="app.deploySub">Connect with a GitHub token, push the complete static app to your repository, then configure GitHub Pages.</p>
 
         <div class="card">
           <label class="field-label" for="repoInput" data-i18n="app.repoLabel">Repository</label>
@@ -171,13 +171,14 @@
           <label class="field-label" for="branchInput" data-i18n="app.branchLabel">Branch</label>
           <input id="branchInput" type="text" value="main" autocomplete="off">
           <label class="field-label" for="tokenInput" data-i18n="app.tokenLabel">GitHub personal access token</label>
-          <input id="tokenInput" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" data-i18n-placeholder="app.tokenPlaceholder" placeholder="ghp_… (repo scope — cleared on refresh)">
+          <input id="tokenInput" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" data-i18n-placeholder="app.tokenPlaceholder" placeholder="Fine-grained token with Contents and Pages access">
           <p class="card-note" data-i18n="app.tokenClearedNote">Your token is never saved. It is cleared automatically every time you refresh or close the app.</p>
           <div class="control-row">
             <button type="button" class="btn btn-primary" id="connectBtn"><span data-i18n="app.connect">Connect GitHub</span></button>
             <button type="button" class="btn btn-ghost" id="pushFilesBtn"><span data-i18n="app.pushFiles">Push app files to repo</span></button>
-            <button type="button" class="btn btn-ghost" id="pushPagesBtn"><span data-i18n="app.pushPages">Push live to GitHub Pages</span></button>
+            <button type="button" class="btn btn-ghost" id="pushPagesBtn"><span data-i18n="app.pushPages">Push app &amp; configure GitHub Pages</span></button>
             <button type="button" class="btn btn-ghost" id="disconnectBtn" hidden=""><span data-i18n="app.disconnect">Disconnect</span></button>
+            <a class="btn btn-ghost" id="pagesLink" href="#" target="_blank" rel="noopener noreferrer" hidden="" data-i18n="app.openPages">Open GitHub Pages</a>
           </div>
           <p class="mini-status" id="ghStatus"></p>
         </div>
@@ -189,14 +190,14 @@
 
         <div class="card">
           <h3 data-i18n="app.pwaTitle">Install as app (PWA)</h3>
-          <p class="card-note" data-i18n="app.pwaNote">Add to home screen for full-screen, offline-ready VR. Works on Android Chrome and desktop.</p>
+          <p class="card-note" data-i18n="app.pwaNote">Add to home screen for app-like launching and offline access after the service worker caches the app.</p>
           <button type="button" class="btn btn-primary" id="installBtn"><span data-i18n="app.installApp">Install app</span></button>
           <p class="mini-status" id="pwaStatus"></p>
         </div>
 
         <div class="card">
           <h3 data-i18n="app.gamesTitle">Import games &amp; experiences</h3>
-          <p class="card-note" data-i18n="app.gamesSub">Import an .html game file or a URL. It is saved on this device and launches instantly.</p>
+          <p class="card-note" data-i18n="app.gamesSub">Import only content you trust. HTML files run in a sandbox without same-origin access; URLs require HTTPS and may block embedding.</p>
           <div class="control-row">
             <label class="btn btn-ghost file-btn"><span data-i18n="app.importFile">Import .html file</span><input id="gameFileInput" type="file" accept=".html,.htm,text/html" hidden=""></label>
           </div>
@@ -205,7 +206,7 @@
             <input id="gameUrlInput" type="url" inputmode="url" autocomplete="off" data-i18n-placeholder="app.gameUrlPlaceholder" placeholder="https://example.com/game.html">
             <button type="submit" class="btn btn-primary"><span data-i18n="app.importUrl">Import from URL</span></button>
           </form>
-          <p class="empty-note" id="emptyGames" hidden="" data-i18n="app.emptyGames">No imported games yet — import an .html file above.</p>
+          <p class="empty-note" id="emptyGames" hidden="" data-i18n="app.emptyGames">No imported games yet — import an .html file or HTTPS URL above.</p>
           <div class="game-list" id="gameList"></div>
         </div>
 
@@ -217,11 +218,11 @@
 
       <!-- VR SCREEN -->
       <section class="screen" id="screen-vrscreen" data-screen="vrscreen" hidden="">
-        <h2 class="section-title" data-i18n="app.vrScreenTitle">VR Screen — cross-platform player</h2>
-        <p class="section-sub" data-i18n="app.vrScreenSub">One shared world on headset, browser or cloud stream. Switch render mode, toggle reality-machine sensors, and talk with captions.</p>
+        <h2 class="section-title" data-i18n="app.vrScreenTitle">VR Screen — cross-platform design demo</h2>
+        <p class="section-sub" data-i18n="app.vrScreenSub">Interactive design demo: simulated stream metrics, sensors and presence. No cloud, multiplayer or camera service is connected.</p>
 
         <div class="canvas-wrap">
-          <canvas id="vrScreenCanvas" width="900" height="450" aria-label="VR screen — stereo headset view"></canvas>
+          <canvas id="vrScreenCanvas" width="900" height="450" data-i18n-aria-label="app.vrCanvasLabel" aria-label="Simulated stereo headset view"></canvas>
           <div class="vr-scanlines" id="vrScanlines" hidden=""></div>
           <div class="canvas-hud">
             <span id="vrHudMode">Local render</span>
@@ -232,63 +233,63 @@
         </div>
 
         <div class="mode-tabs" role="tablist" aria-label="Render mode">
-          <button type="button" class="mode-tab is-active" data-mode="local" role="tab" aria-selected="true"><span data-i18n="app.modeLocal">Local render</span></button>
-          <button type="button" class="mode-tab" data-mode="cloud" role="tab" aria-selected="false"><span data-i18n="app.modeCloud">Cloud play</span></button>
-          <button type="button" class="mode-tab" data-mode="hybrid" role="tab" aria-selected="false"><span data-i18n="app.modeHybrid">Hybrid</span></button>
+          <button type="button" class="mode-tab is-active" data-mode="local" role="tab" aria-selected="true"><span data-i18n="app.modeLocal">Local demo</span></button>
+          <button type="button" class="mode-tab" data-mode="cloud" role="tab" aria-selected="false"><span data-i18n="app.modeCloud">Cloud play (simulated)</span></button>
+          <button type="button" class="mode-tab" data-mode="hybrid" role="tab" aria-selected="false"><span data-i18n="app.modeHybrid">Hybrid (simulated)</span></button>
         </div>
-        <p class="card-note" id="vrModeNote">Rendered on this device via WebXR — lowest latency (≤30 ms), works offline.</p>
+        <p class="card-note" id="vrModeNote">Local stereo canvas simulation. These latency numbers are illustrative, not measured.</p>
 
         <div class="card">
-          <h3 data-i18n="app.realityTitle">Reality-machine sensors</h3>
-          <p class="card-note" data-i18n="app.realitySub">Live world data overlaid in the headset view. Tap to toggle each stream.</p>
+          <h3 data-i18n="app.realityTitle">Simulated reality-machine sensors</h3>
+          <p class="card-note" data-i18n="app.realitySub">Simulated GPS, IMU, IoT and camera overlays. No live sensor or camera stream is accessed.</p>
           <div class="toggle-grid" id="realityGrid"></div>
           <div class="dim-table" id="realityValues"></div>
         </div>
 
         <div class="card">
-          <h3 data-i18n="app.presenceTitle">Multiplayer presence</h3>
+          <h3 data-i18n="app.presenceTitle">Simulated multiplayer presence</h3>
           <div class="presence-row" id="presenceRow"></div>
           <p class="caption-line" id="captionLine" aria-live="polite"></p>
           <div class="control-row">
-            <button type="button" class="btn btn-ghost toggle-btn" id="voiceBtn" aria-pressed="false"><span data-i18n="app.voiceChat">Voice chat</span></button>
+            <button type="button" class="btn btn-ghost toggle-btn" id="voiceBtn" aria-pressed="false"><span data-i18n="app.voiceChat">Simulated voice activity</span></button>
             <button type="button" class="btn btn-ghost toggle-btn is-on" id="captionsBtn" aria-pressed="true"><span data-i18n="app.captions">Captions</span></button>
           </div>
         </div>
 
         <div class="card">
           <h3 data-i18n="app.hapticsTitle">Haptics</h3>
-          <p class="card-note" data-i18n="app.hapticsSub">Pulse a connected controller (WebXR Gamepad) or vibrate this device.</p>
+          <p class="card-note" data-i18n="app.hapticsSub">Pulse a compatible connected gamepad or vibrate this device, where the browser permits it.</p>
           <button type="button" class="btn btn-primary" id="hapticBtn"><span data-i18n="app.testHaptics">Test haptics</span></button>
           <p class="mini-status" id="hapticStatus"></p>
         </div>
 
         <div class="card">
-          <h3 data-i18n="app.blueprintTitle">Architecture blueprint</h3>
+          <h3 data-i18n="app.blueprintTitle">Reference architecture blueprint</h3>
           <pre class="arch-diagram" id="archDiagram"></pre>
         </div>
 
         <div class="card">
-          <h3 data-i18n="app.stackTitle">Technology stack</h3>
+          <h3 data-i18n="app.stackTitle">Reference technology stack — not bundled</h3>
           <div class="stack-list" id="stackTable"></div>
         </div>
 
         <div class="card">
-          <h3 data-i18n="app.snippetsTitle">Code snippets</h3>
+          <h3 data-i18n="app.snippetsTitle">Reference code snippets — not running in this app</h3>
           <div id="codeSnippets"></div>
         </div>
 
         <div class="card">
-          <h3 data-i18n="app.securityTitle">Security checklist</h3>
+          <h3 data-i18n="app.securityTitle">Production security checklist — reference only</h3>
           <ul class="steps-list" id="securityList"></ul>
         </div>
 
         <div class="card">
-          <h3 data-i18n="app.phasesTitle">Implementation phases</h3>
+          <h3 data-i18n="app.phasesTitle">Reference implementation phases</h3>
           <div class="pkg-list" id="phaseList"></div>
         </div>
 
         <div class="card">
-          <h3 data-i18n="app.targetsTitle">Performance targets</h3>
+          <h3 data-i18n="app.targetsTitle">Performance targets — not benchmarks</h3>
           <div class="target-grid" id="targetChips"></div>
         </div>
       </section>
@@ -326,7 +327,7 @@
   <div id="stereoOverlay" class="stereo-overlay" hidden="" role="dialog" aria-modal="true" aria-label="Stereo viewer">
     <canvas id="stereoCanvas"></canvas>
     <div class="stereo-hud">
-      <span data-i18n="app.stereoHint">Full-screen stereo. Put your phone in the Cardboard viewer and look around — drag to look if you have no gyro.</span>
+      <span data-i18n="app.stereoHint">Full-screen stereo demo. Put your phone in the viewer and look around — drag to look if you have no gyro.</span>
       <button type="button" class="btn btn-primary" id="stereoExitBtn"><span data-i18n="app.stereoExit">Exit stereo</span></button>
     </div>
   </div>
@@ -335,12 +336,23 @@
   <div id="gameOverlay" class="game-overlay" hidden="" role="dialog" aria-modal="true" aria-label="Imported game">
     <div class="game-bar">
       <strong id="gameTitle">Game</strong>
-      <button type="button" class="btn btn-ghost" id="gameCloseBtn">✕</button>
+      <div class="control-row game-actions">
+        <button type="button" class="btn btn-ghost" id="gameOpenBtn" hidden="" data-i18n="app.openGameExternal">Open externally</button>
+        <button type="button" class="btn btn-ghost" id="gameCloseBtn" data-i18n-aria-label="app.closeGame" aria-label="Close game">Close</button>
+      </div>
     </div>
-    <iframe id="gameFrame" title="Imported game" sandbox="allow-scripts allow-same-origin allow-pointer-lock" allowfullscreen=""></iframe>
+    <iframe id="gameFrame" title="Imported game" sandbox="allow-scripts allow-pointer-lock" referrerpolicy="no-referrer" allowfullscreen=""></iframe>
   </div>
 
   <div id="toast" class="toast" hidden="" role="status"></div>
+
+  <div id="xrOverlay" class="xr-overlay" hidden="" role="dialog" aria-modal="true" data-i18n-aria-label="app.xrOverlayLabel" aria-label="Immersive VR viewer">
+    <canvas id="xrCanvas"></canvas>
+    <div class="xr-hud">
+      <span id="xrStatus"></span>
+      <button type="button" class="btn btn-primary" id="xrExitBtn" data-i18n="app.xrExit">Exit VR</button>
+    </div>
+  </div>
 
   
 <script>
