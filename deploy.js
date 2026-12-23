@@ -21,7 +21,37 @@ export function initDeploy({ store, toast, t, esc }) {
   }
 
   // ---------- GitHub ----------
+  // SECURITY: the token is NEVER persisted. It lives only in memory and in
+  // the password field for this page session, and is wiped on refresh/close.
   const gh = { token: '', user: null, repo: 'onegayunicorn/unicorn-hub-genesis', branch: 'main' };
+
+  function clearTokenEverywhere() {
+    gh.token = '';
+    gh.user = null;
+    const input = $('#tokenInput');
+    if (input) input.value = '';
+    const btn = $('#disconnectBtn');
+    if (btn) btn.hidden = true;
+    // Purge any token saved by older versions of this app.
+    try { store.remove('ghToken'); } catch { /* ignore */ }
+    try { localStorage.removeItem('svr:ghToken'); } catch { /* ignore */ }
+    try { sessionStorage.removeItem('ghToken'); } catch { /* ignore */ }
+  }
+
+  function setConnectedUI(login) {
+    const status = $('#ghStatus');
+    if (status) status.textContent = `${t('app.connectedAs')} @${login} · ${t('app.tokenNotSaved')}`;
+    const btn = $('#disconnectBtn');
+    if (btn) btn.hidden = false;
+  }
+
+  function disconnectGitHub() {
+    clearTokenEverywhere();
+    const status = $('#ghStatus');
+    if (status) status.textContent = t('app.disconnected');
+    logDeploy('Disconnected — token cleared from memory.');
+    toast(t('app.disconnected'));
+  }
 
   async function ghFetch(path, opts = {}) {
     const res = await fetch('https://api.github.com' + path, {
@@ -49,11 +79,12 @@ export function initDeploy({ store, toast, t, esc }) {
     try {
       const user = await ghFetch('/user');
       gh.user = user;
-      await store.set('ghToken', gh.token);
-      if (status) status.textContent = `${t('app.connectedAs')} @${user.login}`;
-      logDeploy(`Connected as @${user.login} → ${gh.repo}@${gh.branch}`);
+      // Token stays in memory only — never written to storage.
+      setConnectedUI(user.login);
+      logDeploy(`Connected as @${user.login} → ${gh.repo}@${gh.branch} (token kept in memory only)`);
       toast(`Connected as @${user.login}`);
     } catch (err) {
+      clearTokenEverywhere();
       if (status) status.textContent = 'Connection failed: ' + err.message;
       logDeploy('Connect failed: ' + err.message);
     }
@@ -84,6 +115,7 @@ export function initDeploy({ store, toast, t, esc }) {
       { path: 'styles.css', url: 'styles.css' },
       { path: 'main.js', url: 'main.js' },
       { path: 'vr-engine.js', url: 'vr-engine.js' },
+      { path: 'vr-screen.js', url: 'vr-screen.js' },
       { path: 'deploy.js', url: 'deploy.js' },
       { path: 'manifest.webmanifest', url: 'manifest.webmanifest' },
       { path: 'icon.svg', url: 'icon.svg' },
@@ -246,6 +278,10 @@ export function initDeploy({ store, toast, t, esc }) {
 
   // ---------- bind + load ----------
   $('#connectBtn')?.addEventListener('click', connectGitHub);
+  $('#disconnectBtn')?.addEventListener('click', disconnectGitHub);
+  // Wipe the token the moment the page is refreshed, navigated away, or closed.
+  window.addEventListener('pagehide', clearTokenEverywhere);
+  window.addEventListener('beforeunload', clearTokenEverywhere);
   $('#pushFilesBtn')?.addEventListener('click', pushAppFiles);
   $('#pushPagesBtn')?.addEventListener('click', pushToPages);
   $('#gameCloseBtn')?.addEventListener('click', closeGame);
@@ -283,12 +319,9 @@ export function initDeploy({ store, toast, t, esc }) {
     if (!Array.isArray(games)) games = [];
     renderGames();
 
-    const savedToken = await store.get('ghToken');
-    if (savedToken) {
-      const input = $('#tokenInput');
-      if (input) input.value = savedToken;
-      gh.token = savedToken;
-    }
+    // Tokens are never restored on load. Purge any token an older version
+    // saved, and start every refresh with an empty token field.
+    clearTokenEverywhere();
 
     logDeploy(t('app.ready'));
   })();
