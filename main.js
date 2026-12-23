@@ -9,6 +9,7 @@ import { initOverlay } from './overlay-controller.js';
 import { initLocalWorkspace } from './modules/local-workspace.js';
 import { initSceneRegistry } from './modules/scene-registry.js';
 import { initSandboxMotion } from './modules/sandbox-motion.js';
+import { initSandboxHardware } from './modules/sandbox-hardware.js';
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 
@@ -54,6 +55,8 @@ let watch = null;
 let overlay = null;
 let workspace = null;
 let sandboxScene = 'calibration';
+let sandboxSeeded = false;
+let sandboxHardware = null;
 
 function showScreen(name) {
   if (!SCREENS.includes(name)) return;
@@ -70,6 +73,7 @@ function showScreen(name) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
   if (name === 'sandbox') startSandbox(); else stopSandbox();
   motionController?.onScreenChange(name);
+  sandboxHardware?.onScreenChange(name);
   if (name !== 'watch') watch?.closePlayer();
   window.__vrScreen?.setActive(name === 'vrscreen');
   overlay?.setActive(name === 'overlay');
@@ -240,7 +244,14 @@ function startSandbox() {
   if (!ctx) return;
   sandboxRunning = true;
   lastTs = performance.now();
-  if (sandbox.bodies.length === 0) sandbox.spawn(8);
+  if (!sandboxSeeded) {
+    if (sandbox.bodies.length === 0) sandbox.spawn(8);
+    sandboxSeeded = true;
+  }
+  const initialFps = $('#hudFps');
+  const initialBodies = $('#hudBodies');
+  if (initialFps) initialFps.textContent = t('app.sandboxHudFps', { value: '—' });
+  if (initialBodies) initialBodies.textContent = t('app.sandboxHudBodies', { value: sandbox.bodies.length });
   const loop = (timestamp) => {
     if (!sandboxRunning) return;
     const dt = Math.min(0.05, (timestamp - lastTs) / 1000 || 0.016);
@@ -262,9 +273,9 @@ function startSandbox() {
     if (fpsTime >= 0.5) {
       const fps = Math.round(fpsFrames / fpsTime);
       const fpsElement = $('#hudFps');
-      const bodies = $('#hudBodies');
-      if (fpsElement) fpsElement.textContent = fps + ' FPS';
-      if (bodies) bodies.textContent = `${sandbox.bodies.length} orbs`;
+      const bodiesElement = $('#hudBodies');
+      if (fpsElement) fpsElement.textContent = t('app.sandboxHudFps', { value: fps });
+      if (bodiesElement) bodiesElement.textContent = t('app.sandboxHudBodies', { value: sandbox.bodies.length });
       fpsFrames = 0;
       fpsTime = 0;
     }
@@ -277,42 +288,6 @@ function stopSandbox() {
   sandboxRunning = false;
   if (sandboxRaf != null) cancelAnimationFrame(sandboxRaf);
   sandboxRaf = null;
-}
-
-function renderCaps() {
-  const wrap = $('#capList');
-  if (!wrap) return;
-  const capabilities = [
-    { label: 'WebXR immersive-vr', ok: !!navigator.xr },
-    { label: 'Web Bluetooth (BLE)', ok: !!navigator.bluetooth },
-    { label: 'Device motion / gyro', ok: typeof DeviceMotionEvent !== 'undefined' },
-    { label: 'WebGPU (unused by demo)', ok: !!navigator.gpu },
-    { label: 'WebAssembly (unused by demo)', ok: typeof WebAssembly !== 'undefined' },
-    { label: 'Service worker / PWA', ok: 'serviceWorker' in navigator },
-  ];
-  wrap.replaceChildren();
-  for (const capability of capabilities) {
-    const row = document.createElement('div');
-    row.className = 'cap-row';
-    const label = document.createElement('span');
-    label.textContent = capability.label;
-    const badge = document.createElement('span');
-    badge.className = 'cap-badge ' + (capability.ok ? 'ok' : 'no');
-    badge.textContent = capability.ok ? t('app.available') : t('app.notAvailable');
-    row.append(label, badge);
-    wrap.appendChild(row);
-  }
-}
-
-async function connectBLE() {
-  const status = $('#bleStatus');
-  try {
-    if (!navigator.bluetooth) { if (status) status.textContent = t('app.bleUnavailable'); return; }
-    const device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: ['battery_service'] });
-    if (status) status.textContent = `${t('app.bleConnected')} ${device.name || t('app.bleDevice')}. ${t('app.bleNoStream')}`;
-    toast(t('app.bleConnectedToast'));
-    device.addEventListener('gattserverdisconnected', () => { if (status) status.textContent = t('app.bleDisconnected'); });
-  } catch { if (status) status.textContent = t('app.bleCancelled'); }
 }
 
 async function tryWebXR() {
@@ -434,7 +409,6 @@ function bindControls() {
     }
     event.currentTarget.setAttribute('aria-pressed', String(sandbox.paused));
   });
-  $('#bleBtn')?.addEventListener('click', connectBLE);
   $('#homeEnterVrBtn')?.addEventListener('click', tryWebXR);
   $('#printBtn')?.addEventListener('click', () => window.print());
   $('#stereoBtn')?.addEventListener('click', launchStereo);
@@ -444,12 +418,13 @@ function bindControls() {
 async function boot() {
   await initI18n();
   renderSandboxControls();
-  renderCaps();
+  sandboxHardware = initSandboxHardware({ t, toast });
   renderCardboard();
   bindControls();
-  motionController = initSandboxMotion({
+  motionController = await initSandboxMotion({
     t,
     toast,
+    store,
     onSteer: (value) => {
       const arrow = $('#steeringArrow');
       const readout = $('#steeringValue');
@@ -460,6 +435,13 @@ async function boot() {
       deviceMotion.y = 0;
     },
   });
+  const refreshSandboxLifecycle = () => {
+    if (document.hidden) stopSandbox();
+    else if (!$('#screen-sandbox')?.hidden) startSandbox();
+  };
+  document.addEventListener('visibilitychange', refreshSandboxLifecycle);
+  window.addEventListener('pagehide', stopSandbox);
+  window.addEventListener('pageshow', refreshSandboxLifecycle);
   bindStereoInput();
   renderHome({ showScreen, tryWebXR, launchStereo, t });
   watch = initWatch({ store, toast, t });
