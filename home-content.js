@@ -27,9 +27,9 @@ const VR_TYPES = [
 ];
 
 const LAYERS = [
-  { num: 'Layer 1', title: 'Physical demo', sub: 'Canvas rigid bodies', desc: 'A lightweight 2D simulation with gravity, drag, wind and collisions. Rapier and Three.js are not bundled.', code: 'body.velocity += gravity * dt;' },
-  { num: 'Layer 2', title: 'Sensor normalization', sub: 'Simulated MotoG35 pipeline', desc: 'Mock values are clamped to 0–1 and exponentially smoothed. No biometric hardware is connected.', code: 'S = αS + (1−α)S_previous' },
-  { num: 'Layer 3', title: 'Symbolic mapping', sub: 'Biometrics → environment', desc: 'Smoothstep easing maps simulated signals to glow, gravity, fog, wind and time scale.', code: 'f(u) = 3u² − 2u³' },
+  { num: 'Layer 1', title: 'Physical demo', sub: 'Canvas rigid bodies', desc: 'A lightweight 2D sandbox with gravity, drag, wind and collisions. Rapier and Three.js are not bundled.', code: 'body.velocity += gravity * dt;' },
+  { num: 'Layer 2', title: 'Real device drivers', sub: 'Browser sensors', desc: 'Device orientation/motion, gamepad, battery, geolocation and Web Bluetooth stream only real samples. Unsupported sensors show an honest empty state.', code: 'steer = roll(screenAngle) − baseline' },
+  { num: 'Layer 3', title: 'Direct steering', sub: 'Tilt → environment', desc: 'Calibrated steering drives wind, gravity and drag directly. No synthetic biometrics or placeholder sensor values.', code: 'wind = steer * 0.5' },
 ];
 
 const PACKAGES = [
@@ -44,10 +44,10 @@ const PACKAGES = [
 ];
 
 const QUICK_STEPS = [
-  'Open Sandbox to run the local 2D physics demo.',
+  'Open Sandbox and tap Use my device motion to steer with real tilt.',
   'Open Cardboard and launch the drag/gyro stereo viewer.',
   'Open Watch to play a verified NASA 360° YouTube video.',
-  'Open VR Screen to try the simulated cloud and sensor modes.',
+  'Open VR Screen to explore the cloud-play design reference.',
   'Open Deploy to install the PWA or connect GitHub.',
 ];
 
