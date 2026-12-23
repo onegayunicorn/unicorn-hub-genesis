@@ -9,15 +9,16 @@ const CAPABILITIES = [
   { label: 'app.capPwa', available: () => 'serviceWorker' in navigator },
 ];
 
-/** Render local capabilities and own the optional Sandbox BLE connection. */
-export function initSandboxHardware({ t, toast } = {}) {
+/** Render local capabilities and own the optional Sandbox BLE connection.
+ * Uses the shared BluetoothDriver so reads + notifications stream into the
+ * Sandbox sensor panel. No data is fabricated. */
+export function initSandboxHardware({ t, toast, onSample } = {}) {
   const translate = typeof t === 'function' ? t : (key) => key;
   const capList = $('#capList');
   const button = $('#bleBtn');
   const buttonLabel = $('#bleBtnLabel');
   const status = $('#bleStatus');
-  let device = null;
-  let disconnectHandler = null;
+  let driver = null;
   let busy = false;
   let screenActive = false;
   let attempt = 0;
@@ -41,7 +42,7 @@ export function initSandboxHardware({ t, toast } = {}) {
   };
 
   const renderButton = () => {
-    const connected = !!device?.gatt?.connected;
+    const connected = !!driver?.connected;
     if (button) {
       button.disabled = busy;
       button.setAttribute('aria-pressed', String(connected));
@@ -58,18 +59,15 @@ export function initSandboxHardware({ t, toast } = {}) {
   };
 
   const disconnect = (announce = true) => {
-    const current = device;
-    device = null;
-    if (current && disconnectHandler) current.removeEventListener('gattserverdisconnected', disconnectHandler);
-    disconnectHandler = null;
-    try { if (current?.gatt?.connected) current.gatt.disconnect(); } catch { /* system will release the connection */ }
+    const wasConnected = !!driver?.connected;
+    driver?.disconnect();
     renderButton();
-    if (announce && current) setStatus('app.bleDisconnected');
+    if (announce && wasConnected) setStatus('app.bleDisconnected');
   };
 
   const connectOrDisconnect = async () => {
     if (busy || !screenActive) return;
-    if (device?.gatt?.connected) {
+    if (driver?.connected) {
       disconnect(true);
       return;
     }
@@ -82,31 +80,34 @@ export function initSandboxHardware({ t, toast } = {}) {
     const operation = ++attempt;
     renderButton();
     setStatus('app.bleConnecting');
+    const { BluetoothDriver } = await import('./device-sensors.js');
+    driver = new BluetoothDriver({
+      onSample: (sample) => onSample?.(sample),
+      onStatus: (state, info) => {
+        if (operation !== attempt) return;
+        if (state === 'connected') {
+          const name = info?.device || translate('app.bleDevice');
+          const streamed = info?.streamed ?? 0;
+          if (status) status.textContent = `${translate('app.bleConnected')} ${name}. ${streamed > 0 ? translate('app.bleStreaming') : translate('app.bleNoStream')}`;
+          renderButton();
+          toast?.(translate('app.bleConnectedToast'));
+        } else if (state === 'disconnected') {
+          renderButton();
+          setStatus('app.bleDisconnected');
+        } else if (state === 'cancelled') {
+          setStatus('app.bleCancelled');
+        } else if (state === 'unavailable') {
+          setStatus('app.bleUnavailable');
+        } else if (state === 'failed') {
+          setStatus('app.bleConnectionFailed');
+        }
+      },
+    });
     try {
-      const selected = await navigator.bluetooth.requestDevice({
-        acceptAllDevices: true,
-        optionalServices: ['battery_service'],
-      });
+      const ok = await driver.connect();
       if (operation !== attempt || !screenActive || document.hidden) return;
-      if (!selected.gatt) throw new Error('GATT unavailable');
-      const server = await selected.gatt.connect();
-      if (operation !== attempt || !screenActive || document.hidden) {
-        if (server.connected) selected.gatt.disconnect();
-        return;
-      }
-      if (!server.connected) throw new Error('GATT connection did not open');
-      device = selected;
-      disconnectHandler = () => {
-        if (device !== selected) return;
-        device = null;
-        disconnectHandler = null;
-        renderButton();
-        setStatus('app.bleDisconnected');
-      };
-      selected.addEventListener('gattserverdisconnected', disconnectHandler, { once: true });
-      if (status) status.textContent = `${translate('app.bleConnected')} ${selected.name || translate('app.bleDevice')}. ${translate('app.bleNoStream')}`;
+      if (!ok) return;
       renderButton();
-      toast?.(translate('app.bleConnectedToast'));
     } catch (error) {
       if (operation === attempt && screenActive) {
         setStatus(error?.name === 'NotFoundError' ? 'app.bleCancelled' : 'app.bleConnectionFailed');
