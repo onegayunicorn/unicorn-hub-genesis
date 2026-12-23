@@ -3,9 +3,11 @@
 // reality-machine sensor overlays (GPS, IMU, IoT, AR camera), multiplayer
 // presence + voice captions, haptics, and the architecture blueprint.
 
-import { SensorNormalizer, SymbolicMapper, generateMockData, StereoRenderer, clamp01 } from './vr-engine.js';
+import { SensorNormalizer, SymbolicMapper, generateMockData, StereoRenderer } from './vr-engine.js';
+import { t as translate } from './i18n.js';
 
-export function initVrScreen({ toast, t, esc }) {
+export function initVrScreen({ toast, t: providedT }) {
+  const t = providedT || translate;
   const $ = (sel) => document.querySelector(sel);
   const canvas = $('#vrScreenCanvas');
   if (!canvas) return { setActive() {} };
