@@ -1,7 +1,7 @@
 {
   "name": "Sovereign VR Sandbox",
   "short_name": "Sovereign VR",
-  "description": "Neural-linked WebXR sandbox: physics, biometrics, Cardboard stereo, 360° YouTube VR and GitHub Pages hosting.",
+  "description": "Local-first VR media workspace for flat, 180° and 360° playback, viewer tuning, comfort controls and calm sandbox scenes.",
   "start_url": ".",
   "scope": ".",
   "display": "fullscreen",
