@@ -171,11 +171,13 @@
           <label class="field-label" for="branchInput" data-i18n="app.branchLabel">Branch</label>
           <input id="branchInput" type="text" value="main" autocomplete="off">
           <label class="field-label" for="tokenInput" data-i18n="app.tokenLabel">GitHub personal access token</label>
-          <input id="tokenInput" type="password" autocomplete="off" data-i18n-placeholder="app.tokenPlaceholder" placeholder="ghp_… (repo scope, keep it secret)">
+          <input id="tokenInput" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" data-i18n-placeholder="app.tokenPlaceholder" placeholder="ghp_… (repo scope — cleared on refresh)">
+          <p class="card-note" data-i18n="app.tokenClearedNote">Your token is never saved. It is cleared automatically every time you refresh or close the app.</p>
           <div class="control-row">
             <button type="button" class="btn btn-primary" id="connectBtn"><span data-i18n="app.connect">Connect GitHub</span></button>
             <button type="button" class="btn btn-ghost" id="pushFilesBtn"><span data-i18n="app.pushFiles">Push app files to repo</span></button>
             <button type="button" class="btn btn-ghost" id="pushPagesBtn"><span data-i18n="app.pushPages">Push live to GitHub Pages</span></button>
+            <button type="button" class="btn btn-ghost" id="disconnectBtn" hidden=""><span data-i18n="app.disconnect">Disconnect</span></button>
           </div>
           <p class="mini-status" id="ghStatus"></p>
         </div>
