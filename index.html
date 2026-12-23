@@ -94,7 +94,17 @@
           <button type="button" class="btn btn-primary" id="spawnBtn"><span data-i18n="app.spawn">Spawn 5 orbs</span></button>
           <button type="button" class="btn btn-ghost" id="pauseBtn"><span data-i18n="app.pause">Pause</span></button>
           <button type="button" class="btn btn-ghost" id="clearBtn"><span data-i18n="app.clear">Clear</span></button>
-          <button type="button" class="btn btn-ghost" id="motionBtn"><span data-i18n="app.liveMotion">Use my device motion</span></button>
+          <button type="button" class="btn btn-ghost" id="motionBtn" aria-pressed="false"><span id="motionBtnLabel" data-i18n="app.liveMotion">Use my device motion</span></button>
+        </div>
+        <p class="card-note motion-status" role="status" aria-live="polite"><span data-i18n="app.motionStatusLabel">Motion status:</span> <span id="motionStatus">Motion steering is off. Arrow keys are available when steering is active.</span></p>
+        <div class="steering-widget">
+          <svg id="steeringArrow" class="steering-arrow" viewBox="0 0 100 100" role="img" data-i18n-aria-label="app.steeringIndicator" aria-label="Steering direction indicator">
+            <path d="M50 8 82 86 50 70 18 86Z" fill="currentColor"></path>
+          </svg>
+          <div class="steering-copy">
+            <span data-i18n="app.steeringValueLabel">Steering input</span>
+            <output id="steeringValue" aria-live="off">0.00</output>
+          </div>
         </div>
 
         <div class="env-grid" id="envGrid"></div>
@@ -262,7 +272,7 @@
             <div class="player-controls">
               <div class="control-row player-transport">
                 <button type="button" class="btn btn-ghost" id="skipBackBtn"><span data-i18n="app.skipBack">Back 10 seconds</span></button>
-                <button type="button" class="btn btn-primary" id="playerPlayBtn" disabled="" data-i18n="app.playerPlay">Play</button>
+                <button type="button" class="btn btn-primary" id="playerPlayBtn" disabled="" aria-pressed="false"><span id="playerPlayLabel" data-i18n="app.playerPlay">Play</span></button>
                 <button type="button" class="btn btn-ghost" id="skipForwardBtn"><span data-i18n="app.skipForward">Forward 10 seconds</span></button>
                 <button type="button" class="btn btn-ghost" id="playerFullscreenBtn"><span data-i18n="app.fullscreen">Full screen</span></button>
                 <button type="button" class="btn btn-ghost" id="playerCloseBtn"><span data-i18n="app.closePlayer">Close player</span></button>
