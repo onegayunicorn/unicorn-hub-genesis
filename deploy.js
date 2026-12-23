@@ -5,6 +5,18 @@ const APP_FILES = [
   'index.html', 'styles.css', 'main.js', 'vr-engine.js', 'vr-screen.js',
   'deploy.js', 'webxr-viewer.js', 'home-content.js', 'watch.js', 'i18n.js',
   'manifest.webmanifest', 'icon.svg', 'sw.js', 'locales/en.json',
+  'overlay-controller.js', 'overlay-renderer.js', 'controller-map.js',
+  'modules/media-formats.js', 'modules/projection.js', 'modules/headset-profile.js',
+  'modules/comfort.js', 'modules/scene-registry.js', 'modules/library.js',
+  'modules/player.js', 'modules/settings.js', 'modules/local-workspace.js',
+  'verification/browser-checks.js', 'verification/adb-verify.sh', 'verification/README.md',
+  'android/README.md', 'android/settings.gradle', 'android/build.gradle', 'android/gradle.properties',
+  'android/gradle/wrapper/gradle-wrapper.properties', 'android/app/build.gradle', 'android/app/proguard-rules.pro',
+  'android/app/src/main/AndroidManifest.xml',
+  'android/app/src/main/java/com/onegayunicorn/vroverlay/MainActivity.kt',
+  'android/app/src/main/java/com/onegayunicorn/vroverlay/VrOverlayService.kt',
+  'android/app/src/main/res/values/strings.xml', 'android/app/src/main/res/layout/activity_main.xml',
+  'android/app/src/main/res/layout/overlay_layout.xml', 'android/app/src/main/res/drawable/ic_vr.xml',
 ];
 const MAX_GAME_FILE_CHARS = 256 * 1024;
 const MAX_GAMES = 12;
