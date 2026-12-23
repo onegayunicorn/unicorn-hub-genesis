@@ -41,6 +41,10 @@
     "oscTitle": "Virtual oscillators",
     "oscSub": "Simulated EEG bands rendered as live waveforms. Drag the sliders and watch the environment respond.",
     "liveMotion": "Use my device motion",
+    "motionIdle": "Motion steering is off. Arrow keys are available when steering is active.",
+    "motionStatusLabel": "Motion status:",
+    "steeringIndicator": "Steering direction indicator",
+    "steeringValueLabel": "Steering input",
     "bleTitle": "BLE device connection & motion",
     "bleConnect": "Connect Bluetooth device",
     "bleNote": "Connects to a nearby BLE device only. Sensor characteristics and controller input are not implemented.",
@@ -50,6 +54,9 @@
     "motionUnavailable": "Device motion is not available in this browser.",
     "motionDenied": "Motion permission denied — the manual sliders still work.",
     "motionLive": "Device motion live — tilt your phone to influence the simulation.",
+    "motionStop": "Stop device motion",
+    "motionStopped": "Device motion stopped.",
+    "motionWaiting": "Waiting for device motion data…",
     "bleUnavailable": "Web Bluetooth is unavailable here. Try Chrome on Android or desktop, or use device motion.",
     "bleConnected": "Connected to",
     "bleDevice": "BLE device",
@@ -487,5 +494,23 @@
     "vrTypeLocalDesc": "Play videos and photos from this device in flat, 180°, 360°, side-by-side or over-under layouts. Media is not uploaded.",
     "vrTypeLocalTag": "On device",
     "profileSelectAria": "Saved viewer profiles"
+  },
+  "sandbox": {
+    "motion": {
+      "off": "Device motion off.",
+      "requesting": "Requesting motion sensor permission…",
+      "unsupported": "Motion sensors are unavailable or sent no data. Keyboard arrows are available.",
+      "denied": "Sensor permission was not granted. Keyboard arrows are available.",
+      "secureContext": "Device sensors require HTTPS. Keyboard arrows are available.",
+      "waiting": "Listening for device tilt…",
+      "fallbackWaiting": "Trying the device motion sensor fallback…",
+      "activeGyro": "Device orientation is active. Tilt to steer.",
+      "activeMotion": "Motion sensor fallback is active. Tilt to steer.",
+      "paused": "Device motion paused.",
+      "pausedNav": "Motion input paused while outside Sandbox.",
+      "pausedBg": "Motion input paused while the app is in the background.",
+      "resumed": "Motion input resumed.",
+      "keyboard": "Keyboard steering is active. Use the arrow keys."
+    }
   }
 }
