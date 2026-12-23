@@ -1,330 +1,431 @@
-// Sovereign VR Sandbox — Deploy screen feature
-// GitHub token login + push files to repo + push live to GitHub Pages,
-// hosting options, imported games, and PWA install.
+// Deploy screen: memory-only GitHub token, static-file publishing, PWA install,
+// hosting references and bounded, sandboxed game imports.
 
-export function initDeploy({ store, toast, t, esc }) {
-  const $ = (sel) => document.querySelector(sel);
+const APP_FILES = [
+  'index.html', 'styles.css', 'main.js', 'vr-engine.js', 'vr-screen.js',
+  'deploy.js', 'webxr-viewer.js', 'home-content.js', 'watch.js', 'i18n.js',
+  'manifest.webmanifest', 'icon.svg', 'sw.js', 'locales/en.json',
+];
+const MAX_GAME_FILE_CHARS = 256 * 1024;
+const MAX_GAMES = 12;
 
-  async function loadJSON(key, fallback) {
-    const raw = await store.get(key);
-    if (raw == null) return fallback;
-    try { return JSON.parse(raw); } catch { return fallback; }
+function validRepo(value) {
+  return /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(value) && !value.includes('..');
+}
+
+function validBranch(value) {
+  return /^[A-Za-z0-9._/-]{1,100}$/.test(value) && !value.startsWith('/') && !value.endsWith('/') && !value.includes('..') && !value.includes('//');
+}
+
+function validGameUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && !url.username && !url.password && url.href.length <= 2048 ? url : null;
+  } catch { return null; }
+}
+
+export function initDeploy({ store, toast, t }) {
+  const $ = (selector) => document.querySelector(selector);
+  const gh = { token: '', user: null };
+  let games = [];
+  let deferredInstall = null;
+  let gameObjectUrl = null;
+  let busy = false;
+
+  function logDeploy(message) {
+    const element = $('#deployLog');
+    if (!element) return;
+    const line = `[${new Date().toLocaleTimeString()}] ${message}`;
+    element.textContent = element.textContent ? element.textContent + '\n' + line : line;
+    element.scrollTop = element.scrollHeight;
   }
-
-  // ---------- deploy log ----------
-  function logDeploy(msg) {
-    const el = $('#deployLog');
-    if (!el) return;
-    const line = `[${new Date().toLocaleTimeString()}] ${msg}`;
-    el.textContent = el.textContent ? el.textContent + '\n' + line : line;
-    el.scrollTop = el.scrollHeight;
-  }
-
-  // ---------- GitHub ----------
-  // SECURITY: the token is NEVER persisted. It lives only in memory and in
-  // the password field for this page session, and is wiped on refresh/close.
-  const gh = { token: '', user: null, repo: 'onegayunicorn/unicorn-hub-genesis', branch: 'main' };
 
   function clearTokenEverywhere() {
     gh.token = '';
     gh.user = null;
     const input = $('#tokenInput');
     if (input) input.value = '';
-    const btn = $('#disconnectBtn');
-    if (btn) btn.hidden = true;
-    // Purge any token saved by older versions of this app.
-    try { store.remove('ghToken'); } catch { /* ignore */ }
+    const button = $('#disconnectBtn');
+    if (button) button.hidden = true;
+    // Best-effort purge of values written by older versions. Never read them.
+    void store.remove('ghToken');
     try { localStorage.removeItem('svr:ghToken'); } catch { /* ignore */ }
     try { sessionStorage.removeItem('ghToken'); } catch { /* ignore */ }
+    try { sessionStorage.removeItem('svr:ghToken'); } catch { /* ignore */ }
   }
 
-  function setConnectedUI(login) {
+  function repoBranch() {
+    const repo = ($('#repoInput')?.value || '').trim();
+    const branch = ($('#branchInput')?.value || '').trim();
+    if (!validRepo(repo)) throw new Error(t('app.invalidRepo'));
+    if (!validBranch(branch)) throw new Error(t('app.invalidBranch'));
+    return { repo, branch, owner: repo.split('/')[0], name: repo.split('/')[1] };
+  }
+
+  function setStatus(message) {
     const status = $('#ghStatus');
-    if (status) status.textContent = `${t('app.connectedAs')} @${login} · ${t('app.tokenNotSaved')}`;
-    const btn = $('#disconnectBtn');
-    if (btn) btn.hidden = false;
+    if (status) status.textContent = message;
   }
 
   function disconnectGitHub() {
     clearTokenEverywhere();
-    const status = $('#ghStatus');
-    if (status) status.textContent = t('app.disconnected');
-    logDeploy('Disconnected — token cleared from memory.');
+    setStatus(t('app.disconnected'));
+    const link = $('#pagesLink');
+    if (link) link.hidden = true;
+    logDeploy(t('app.disconnected'));
     toast(t('app.disconnected'));
   }
 
-  async function ghFetch(path, opts = {}) {
-    const res = await fetch('https://api.github.com' + path, {
-      ...opts,
-      headers: {
-        Authorization: `Bearer ${gh.token}`,
-        Accept: 'application/vnd.github+json',
-        ...(opts.headers || {}),
-      },
-    });
-    if (!res.ok) {
-      const body = await res.text().catch(() => '');
-      throw new Error(`GitHub ${res.status}: ${body.slice(0, 180)}`);
+  async function ghFetch(path, options = {}) {
+    if (!gh.token) throw new Error(t('app.connectFirst'));
+    let response;
+    try {
+      response = await fetch('https://api.github.com' + path, {
+        ...options,
+        headers: {
+          Authorization: `Bearer ${gh.token}`,
+          Accept: 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28',
+          ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+          ...(options.headers || {}),
+        },
+      });
+    } catch { throw new Error(t('app.networkError')); }
+    if (!response.ok) {
+      let message = '';
+      try {
+        const body = await response.json();
+        message = typeof body.message === 'string' ? body.message : '';
+      } catch { /* no JSON error body */ }
+      const error = new Error(`GitHub ${response.status}${message ? ': ' + message.slice(0, 160) : ''}`);
+      error.status = response.status;
+      throw error;
     }
-    return res.json();
+    if (response.status === 204) return null;
+    return response.json();
   }
 
   async function connectGitHub() {
-    const tokenInput = $('#tokenInput');
-    const status = $('#ghStatus');
-    gh.token = (tokenInput?.value || '').trim();
-    gh.repo = ($('#repoInput')?.value || gh.repo).trim() || gh.repo;
-    gh.branch = ($('#branchInput')?.value || gh.branch).trim() || gh.branch;
-    if (!gh.token) { if (status) status.textContent = 'Paste a GitHub token first (repo scope).'; return; }
+    const button = $('#connectBtn');
+    if (busy) return;
+    const token = ($('#tokenInput')?.value || '').trim();
+    if (!token) { setStatus(t('app.tokenRequired')); return; }
+    let target;
+    try { target = repoBranch(); } catch (error) { setStatus(error.message); return; }
+    busy = true;
+    if (button) button.disabled = true;
+    gh.token = token;
+    setStatus(t('app.connecting'));
     try {
       const user = await ghFetch('/user');
+      if (!user || typeof user.login !== 'string') throw new Error(t('app.connectionFailed'));
       gh.user = user;
-      // Token stays in memory only — never written to storage.
-      setConnectedUI(user.login);
-      logDeploy(`Connected as @${user.login} → ${gh.repo}@${gh.branch} (token kept in memory only)`);
-      toast(`Connected as @${user.login}`);
-    } catch (err) {
+      const disconnect = $('#disconnectBtn');
+      if (disconnect) disconnect.hidden = false;
+      setStatus(`${t('app.connectedAs')} @${user.login} · ${t('app.tokenNotSaved')}`);
+      logDeploy(`${t('app.connectedAs')} @${user.login} → ${target.repo}@${target.branch}`);
+      toast(`${t('app.connectedAs')} @${user.login}`);
+    } catch (error) {
       clearTokenEverywhere();
-      if (status) status.textContent = 'Connection failed: ' + err.message;
-      logDeploy('Connect failed: ' + err.message);
+      setStatus(`${t('app.connectionFailed')} ${error.message}`);
+      logDeploy(`${t('app.connectionFailed')} ${error.message}`);
+    } finally {
+      busy = false;
+      if (button) button.disabled = false;
     }
   }
 
-  function b64encode(str) {
-    const bytes = new TextEncoder().encode(str);
-    let bin = '';
-    bytes.forEach((b) => { bin += String.fromCharCode(b); });
-    return btoa(bin);
+  function base64Encode(text) {
+    const bytes = new TextEncoder().encode(text);
+    let binary = '';
+    const chunk = 0x8000;
+    for (let index = 0; index < bytes.length; index += chunk) {
+      binary += String.fromCharCode(...bytes.subarray(index, index + chunk));
+    }
+    return btoa(binary);
   }
 
-  async function pushFileToRepo(path, content, message) {
-    const [owner, repo] = gh.repo.split('/');
+  async function pushFile(target, path, content) {
+    const encodedPath = path.split('/').map(encodeURIComponent).join('/');
+    const base = `/repos/${encodeURIComponent(target.owner)}/${encodeURIComponent(target.name)}/contents/${encodedPath}`;
     let sha;
     try {
-      const existing = await ghFetch(`/repos/${owner}/${repo}/contents/${path}?ref=${encodeURIComponent(gh.branch)}`);
+      const existing = await ghFetch(`${base}?ref=${encodeURIComponent(target.branch)}`);
+      if (!existing || Array.isArray(existing) || typeof existing.sha !== 'string') throw new Error(t('app.invalidRepoResponse'));
       sha = existing.sha;
-    } catch { sha = undefined; }
-    const body = { message, content: b64encode(content), branch: gh.branch };
+    } catch (error) {
+      if (error.status !== 404) throw error;
+    }
+    const body = { message: `Sovereign VR Sandbox: update ${path}`, content: base64Encode(content), branch: target.branch };
     if (sha) body.sha = sha;
-    await ghFetch(`/repos/${owner}/${repo}/contents/${path}`, { method: 'PUT', body: JSON.stringify(body) });
+    await ghFetch(base, { method: 'PUT', body: JSON.stringify(body) });
   }
 
   async function collectAppFiles() {
-    const files = [
-      { path: 'index.html', url: 'index.html' },
-      { path: 'styles.css', url: 'styles.css' },
-      { path: 'main.js', url: 'main.js' },
-      { path: 'vr-engine.js', url: 'vr-engine.js' },
-      { path: 'vr-screen.js', url: 'vr-screen.js' },
-      { path: 'deploy.js', url: 'deploy.js' },
-      { path: 'manifest.webmanifest', url: 'manifest.webmanifest' },
-      { path: 'icon.svg', url: 'icon.svg' },
-      { path: 'sw.js', url: 'sw.js' },
-      { path: 'locales/en.json', url: 'locales/en.json' },
-    ];
-    const out = [];
-    for (const f of files) {
-      try {
-        const res = await fetch(f.url);
-        if (res.ok) out.push({ path: f.path, content: await res.text() });
-      } catch { /* skip missing */ }
+    const files = [];
+    for (const path of APP_FILES) {
+      let response;
+      try { response = await fetch(path, { cache: 'no-store' }); }
+      catch { throw new Error(`${t('app.fileFetchFailed')} ${path}`); }
+      if (!response.ok) throw new Error(`${t('app.fileFetchFailed')} ${path} (${response.status})`);
+      files.push({ path, content: await response.text() });
     }
-    return out;
+    return files;
   }
 
   async function pushAppFiles() {
-    if (!gh.token) { toast('Connect GitHub first.'); return; }
-    logDeploy(`Pushing app files to ${gh.repo}@${gh.branch}…`);
-    try {
-      const files = await collectAppFiles();
-      for (const f of files) {
-        await pushFileToRepo(f.path, f.content, `Sovereign VR Sandbox: update ${f.path}`);
-        logDeploy(`✓ ${f.path}`);
-      }
-      logDeploy('All files pushed.');
-      toast('App files pushed to GitHub.');
-    } catch (err) {
-      logDeploy('Push failed: ' + err.message);
-      toast('Push failed — see deploy log.');
+    if (!gh.token || !gh.user) throw new Error(t('app.connectFirst'));
+    const target = repoBranch();
+    await ghFetch(`/repos/${encodeURIComponent(target.owner)}/${encodeURIComponent(target.name)}/branches/${encodeURIComponent(target.branch)}`);
+    setStatus(t('app.collectingFiles'));
+    const files = await collectAppFiles();
+    for (let index = 0; index < files.length; index++) {
+      const file = files[index];
+      setStatus(`${t('app.pushingFile')} ${index + 1}/${files.length}: ${file.path}`);
+      await pushFile(target, file.path, file.content);
+      logDeploy(`✓ ${file.path}`);
     }
+    logDeploy(t('app.allFilesPushed'));
+    setStatus(t('app.allFilesPushed'));
+    toast(t('app.allFilesPushed'));
+    return target;
+  }
+
+  function showPagesLink(target) {
+    const link = $('#pagesLink');
+    if (!link) return;
+    link.href = `https://${target.owner}.github.io/${target.name}/`;
+    link.textContent = t('app.openPages');
+    link.hidden = false;
   }
 
   async function pushToPages() {
-    if (!gh.token) { toast('Connect GitHub first.'); return; }
-    const [owner, repo] = gh.repo.split('/');
-    logDeploy(`Enabling GitHub Pages for ${gh.repo}…`);
+    if (!gh.token || !gh.user) { toast(t('app.connectFirst')); return; }
+    const target = repoBranch();
+    await pushAppFiles();
+    setStatus(t('app.enablingPages'));
+    const base = `/repos/${encodeURIComponent(target.owner)}/${encodeURIComponent(target.name)}/pages`;
     try {
-      await pushAppFiles();
-      try {
-        await ghFetch(`/repos/${owner}/${repo}/pages`, {
-          method: 'POST',
-          body: JSON.stringify({ source: { branch: gh.branch, path: '/' } }),
-        });
-        logDeploy('GitHub Pages enabled.');
-      } catch (e) {
-        logDeploy('Pages endpoint: ' + e.message + ' (may already be enabled — check repo Settings → Pages)');
-      }
-      const url = `https://${owner}.github.io/${repo.split('/')[1]}/`;
-      logDeploy(`Live URL: ${url}`);
-      toast('Live on GitHub Pages: ' + url);
-    } catch (err) {
-      logDeploy('Pages push failed: ' + err.message);
+      await ghFetch(base, {
+        method: 'POST',
+        body: JSON.stringify({ source: { branch: target.branch, path: '/' } }),
+      });
+    } catch (error) {
+      // A 409 commonly means Pages already exists. Verify with GET rather
+      // than treating every permission/server error as success.
+      if (error.status !== 409) throw error;
+      await ghFetch(base);
+    }
+    showPagesLink(target);
+    logDeploy(`${t('app.pagesQueued')} ${target.owner}.github.io/${target.name}/`);
+    setStatus(t('app.pagesQueued'));
+    toast(t('app.pagesQueued'));
+  }
+
+  async function runBusy(button, task) {
+    if (busy) return;
+    busy = true;
+    if (button) button.disabled = true;
+    try { await task(); }
+    catch (error) {
+      logDeploy(`${t('app.pushFailed')} ${error.message}`);
+      setStatus(`${t('app.pushFailed')} ${error.message}`);
+      toast(t('app.pushFailedToast'));
+    } finally {
+      busy = false;
+      if (button) button.disabled = false;
     }
   }
 
-  // ---------- hosting options ----------
-  const HOSTING = [
-    { name: 'GitHub Pages', desc: 'Free static hosting straight from this repo. One tap above.' },
-    { name: 'Netlify Drop', desc: 'Drag the folder onto app.netlify.com/drop for an instant URL.' },
-    { name: 'Vercel', desc: 'Import the repo at vercel.com — zero-config static deploys.' },
-    { name: 'Cloudflare Pages', desc: 'Global edge hosting, connect the repo and deploy on push.' },
-    { name: 'Docker (portal-stream)', desc: 'Full stack: docker-compose -f infrastructure/docker-compose.vr.yml up -d' },
-  ];
   function renderHosting() {
     const wrap = $('#hostingGrid');
     if (!wrap) return;
-    wrap.innerHTML = '';
-    for (const h of HOSTING) {
-      const chip = document.createElement('div');
+    wrap.replaceChildren();
+    for (let index = 1; index <= 5; index++) {
+      const chip = document.createElement('article');
       chip.className = 'host-chip';
-      chip.innerHTML = `<h4>${esc(h.name)}</h4><p>${esc(h.desc)}</p>`;
+      const title = document.createElement('h4');
+      title.textContent = t(`app.hosting${index}Name`);
+      const description = document.createElement('p');
+      description.textContent = t(`app.hosting${index}Desc`);
+      chip.append(title, description);
       wrap.appendChild(chip);
     }
   }
 
-  // ---------- imported games ----------
-  let games = [];
+  function cleanStoredGames(value) {
+    if (!Array.isArray(value)) return [];
+    return value.slice(0, MAX_GAMES).filter((game) => {
+      if (!game || typeof game.id !== 'string' || typeof game.name !== 'string') return false;
+      if (game.kind === 'file') return typeof game.html === 'string' && game.html.length <= MAX_GAME_FILE_CHARS;
+      return game.kind === 'url' && !!validGameUrl(game.url);
+    }).map((game) => ({
+      id: game.id.slice(0, 80),
+      kind: game.kind,
+      name: game.name.slice(0, 120),
+      ...(game.kind === 'file' ? { html: game.html } : { url: game.url }),
+    }));
+  }
+
+  async function saveGames(next) {
+    const saved = await store.set('games', JSON.stringify(next));
+    if (!saved) { toast(t('app.saveFailed')); return false; }
+    games = next;
+    renderGames();
+    return true;
+  }
+
   function renderGames() {
     const list = $('#gameList');
     if (!list) return;
-    list.innerHTML = '';
-    for (const g of games) {
+    list.replaceChildren();
+    for (const game of games) {
       const row = document.createElement('div');
       row.className = 'game-row';
       const name = document.createElement('span');
       name.className = 'g-name';
-      name.textContent = g.name;
+      name.textContent = game.name;
       const kind = document.createElement('span');
       kind.className = 'g-kind';
-      kind.textContent = g.kind === 'file' ? 'File' : 'URL';
+      kind.textContent = game.kind === 'file' ? t('app.gameFile') : t('app.gameUrl');
       const play = document.createElement('button');
       play.type = 'button';
       play.className = 'btn btn-primary';
-      play.style.minHeight = '40px';
-      play.textContent = 'Play';
-      play.addEventListener('click', () => openGame(g));
-      const del = document.createElement('button');
-      del.type = 'button';
-      del.className = 'icon-btn';
-      del.textContent = '✕';
-      del.setAttribute('aria-label', 'Delete game');
-      del.addEventListener('click', async () => {
-        games = games.filter((x) => x.id !== g.id);
-        await store.set('games', JSON.stringify(games));
-        renderGames();
+      play.textContent = t('app.playGame');
+      play.addEventListener('click', () => openGame(game));
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'btn btn-ghost';
+      remove.textContent = t('app.removeGame');
+      remove.setAttribute('aria-label', `${t('app.removeGame')}: ${game.name}`);
+      remove.addEventListener('click', () => {
+        if (game.kind === 'url' && $('#gameFrame')?.src === game.url) closeGame();
+        void saveGames(games.filter((item) => item.id !== game.id));
       });
-      row.append(name, kind, play, del);
+      row.append(name, kind, play, remove);
       list.appendChild(row);
     }
     const empty = $('#emptyGames');
     if (empty) empty.hidden = games.length > 0;
   }
-  function openGame(g) {
+
+  function openGame(game) {
     const overlay = $('#gameOverlay');
     const frame = $('#gameFrame');
     const title = $('#gameTitle');
+    const open = $('#gameOpenBtn');
     if (!overlay || !frame) return;
-    if (title) title.textContent = g.name;
-    if (g.kind === 'file') {
-      const blob = new Blob([g.html], { type: 'text/html' });
-      frame.src = URL.createObjectURL(blob);
+    closeGame();
+    if (title) title.textContent = game.name;
+    if (game.kind === 'file' && typeof game.html === 'string' && game.html.length <= MAX_GAME_FILE_CHARS) {
+      frame.srcdoc = game.html;
+      if (open) open.hidden = true;
     } else {
-      frame.src = g.url;
+      const url = validGameUrl(game.url);
+      if (!url) { toast(t('app.invalidGameUrl')); return; }
+      frame.src = url.href;
+      if (open) {
+        open.hidden = false;
+        open.onclick = () => window.open(url.href, '_blank', 'noopener,noreferrer');
+      }
     }
     overlay.hidden = false;
+    document.body.style.overflow = 'hidden';
+    $('#gameCloseBtn')?.focus();
   }
+
   function closeGame() {
     const overlay = $('#gameOverlay');
     const frame = $('#gameFrame');
-    if (frame) frame.src = 'about:blank';
+    if (frame) { frame.src = 'about:blank'; frame.srcdoc = ''; }
+    if (gameObjectUrl) { URL.revokeObjectURL(gameObjectUrl); gameObjectUrl = null; }
     if (overlay) overlay.hidden = true;
+    document.body.style.overflow = '';
   }
 
-  // ---------- PWA ----------
-  let deferredInstall = null;
   function bindPWA() {
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredInstall = e;
+    window.addEventListener('beforeinstallprompt', (event) => {
+      event.preventDefault();
+      deferredInstall = event;
       const status = $('#pwaStatus');
-      if (status) status.textContent = 'Ready to install — tap Install app.';
+      if (status) status.textContent = t('app.installReady');
     });
-    const btn = $('#installBtn');
-    btn?.addEventListener('click', async () => {
+    $('#installBtn')?.addEventListener('click', async () => {
       const status = $('#pwaStatus');
-      if (deferredInstall) {
-        deferredInstall.prompt();
-        const choice = await deferredInstall.userChoice.catch(() => null);
-        if (status) status.textContent = choice?.outcome === 'accepted' ? 'Installing Sovereign VR Sandbox…' : 'Install dismissed — you can add it from your browser menu.';
-        deferredInstall = null;
-      } else if (status) {
-        status.textContent = 'Use your browser menu → “Add to Home screen” / “Install app”.';
-      }
+      if (!deferredInstall) { if (status) status.textContent = t('app.installManual'); return; }
+      const promptEvent = deferredInstall;
+      deferredInstall = null;
+      try {
+        await promptEvent.prompt();
+        const choice = await promptEvent.userChoice;
+        if (status) status.textContent = choice.outcome === 'accepted' ? t('app.installing') : t('app.installDismissed');
+      } catch { if (status) status.textContent = t('app.installManual'); }
+    });
+    window.addEventListener('appinstalled', () => {
+      deferredInstall = null;
+      const status = $('#pwaStatus');
+      if (status) status.textContent = t('app.installed');
     });
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('sw.js').catch(() => {});
+      navigator.serviceWorker.register('sw.js').then(() => {
+        const status = $('#pwaStatus');
+        if (status && !status.textContent) status.textContent = t('app.offlineReady');
+      }).catch(() => {
+        const status = $('#pwaStatus');
+        if (status) status.textContent = t('app.offlineUnavailable');
+      });
     }
   }
 
-  // ---------- bind + load ----------
   $('#connectBtn')?.addEventListener('click', connectGitHub);
   $('#disconnectBtn')?.addEventListener('click', disconnectGitHub);
-  // Wipe the token the moment the page is refreshed, navigated away, or closed.
+  $('#pushFilesBtn')?.addEventListener('click', (event) => void runBusy(event.currentTarget, pushAppFiles));
+  $('#pushPagesBtn')?.addEventListener('click', (event) => void runBusy(event.currentTarget, pushToPages));
+  $('#gameCloseBtn')?.addEventListener('click', closeGame);
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !$('#gameOverlay')?.hidden) closeGame();
+  });
   window.addEventListener('pagehide', clearTokenEverywhere);
   window.addEventListener('beforeunload', clearTokenEverywhere);
-  $('#pushFilesBtn')?.addEventListener('click', pushAppFiles);
-  $('#pushPagesBtn')?.addEventListener('click', pushToPages);
-  $('#gameCloseBtn')?.addEventListener('click', closeGame);
-  $('#addGameForm')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const input = $('#gameUrlInput');
-    const url = (input?.value || '').trim();
-    if (!/^https?:\/\//i.test(url)) { toast('Enter a full https:// URL.'); return; }
-    games.unshift({ id: 'g' + Date.now(), kind: 'url', url, name: new URL(url).hostname });
-    await store.set('games', JSON.stringify(games));
-    renderGames();
-    if (input) input.value = '';
-    toast('Game imported.');
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) { clearTokenEverywhere(); setStatus(t('app.disconnected')); }
   });
-  $('#gameFileInput')?.addEventListener('change', async (e) => {
-    const file = e.target.files?.[0];
+  $('#addGameForm')?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const input = $('#gameUrlInput');
+    const url = validGameUrl((input?.value || '').trim());
+    if (!url) { toast(t('app.invalidGameUrl')); return; }
+    if (games.length >= MAX_GAMES) { toast(t('app.gameLimit')); return; }
+    if (games.some((game) => game.kind === 'url' && game.url === url.href)) { toast(t('app.duplicateGame')); return; }
+    const next = [{ id: 'g' + Date.now(), kind: 'url', url: url.href, name: url.hostname }, ...games];
+    if (await saveGames(next)) { if (input) input.value = ''; toast(t('app.gameImported')); }
+  });
+  $('#gameFileInput')?.addEventListener('change', async (event) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
     if (!file) return;
     try {
+      if (!/\.html?$/i.test(file.name) || file.size > MAX_GAME_FILE_CHARS) throw new Error(t('app.gameFileInvalid'));
+      if (games.length >= MAX_GAMES) throw new Error(t('app.gameLimit'));
       const html = await file.text();
-      games.unshift({ id: 'g' + Date.now(), kind: 'file', name: file.name.replace(/\.html?$/i, ''), html });
-      await store.set('games', JSON.stringify(games));
-      renderGames();
-      toast('Game imported: ' + file.name);
-    } catch {
-      toast('Could not read that file.');
-    }
-    e.target.value = '';
+      if (html.length > MAX_GAME_FILE_CHARS) throw new Error(t('app.gameFileInvalid'));
+      const next = [{ id: 'g' + Date.now(), kind: 'file', name: file.name.replace(/\.html?$/i, '').slice(0, 120), html }, ...games];
+      if (await saveGames(next)) toast(t('app.gameImported'));
+    } catch (error) { toast(error.message || t('app.gameFileInvalid')); }
+    input.value = '';
   });
 
   renderHosting();
   bindPWA();
-
-  (async () => {
-    games = await loadJSON('games', []);
-    if (!Array.isArray(games)) games = [];
+  clearTokenEverywhere();
+  void store.get('games').then((raw) => {
+    if (raw == null) return;
+    try { games = cleanStoredGames(JSON.parse(raw)); }
+    catch { games = []; }
     renderGames();
+  }).catch(() => { games = []; renderGames(); });
+  renderGames();
+  logDeploy(t('app.ready'));
 
-    // Tokens are never restored on load. Purge any token an older version
-    // saved, and start every refresh with an empty token field.
-    clearTokenEverywhere();
-
-    logDeploy(t('app.ready'));
-  })();
-
-  return { log: logDeploy };
+  return { log: logDeploy, closeGame };
 }
